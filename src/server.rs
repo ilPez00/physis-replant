@@ -169,10 +169,15 @@ fn dispatch(memo: &Mutex<Memo>, token: &str, request: HttpRequest) -> (u16, Valu
             )
         }
     };
+    // Same rule as the MCP server: an edited registry lands on the next request.
+    memo.refresh_registry();
     if matches!(request.path.as_str(), "/stats" | "/inspect") {
         let result = if request.path == "/stats" {
-            memo.stats()
-                .and_then(|stats| Ok(serde_json::to_value(stats)?))
+            memo.stats().and_then(|stats| {
+                let mut stats = serde_json::to_value(stats)?;
+                stats["registry"] = serde_json::to_value(memo.registry_status()?)?;
+                Ok(stats)
+            })
         } else {
             serde_json::from_slice::<Request>(&request.body)
                 .map_err(anyhow::Error::from)

@@ -182,7 +182,13 @@ fn execute(args: Vec<OsString>) -> Result<(Option<Value>, bool)> {
     } else {
         None
     };
-    let tools: ToolRegistry = match options.tools {
+    if options.command == "mcp" {
+        // The transport owns stdout, including shutdown at EOF. The file stays
+        // watched: editing it must land without restarting the server.
+        mcp::serve(&options.store, options.tools)?;
+        return Ok((None, true));
+    }
+    let tools: ToolRegistry = match options.tools.as_ref() {
         Some(path) => {
             let file = File::open(&path)
                 .with_context(|| format!("open tool registry {}", path.display()))?;
@@ -195,12 +201,11 @@ fn execute(args: Vec<OsString>) -> Result<(Option<Value>, bool)> {
         }
         None => ToolRegistry::new(),
     };
-    if options.command == "mcp" {
-        mcp::serve(&options.store, tools)?;
-        // The MCP transport owns stdout, including shutdown at EOF.
-        return Ok((None, true));
-    }
-    let mut memo = Memo::open(&options.store, tools)?;
+    let mut memo = match (options.command.as_str(), options.tools.clone()) {
+        // The HTTP bridge is long-lived too: keep its registry file watched.
+        ("serve", Some(path)) => Memo::open_watched(&options.store, path)?,
+        _ => Memo::open(&options.store, tools)?,
+    };
     if options.command == "serve" {
         let bind = options
             .bind

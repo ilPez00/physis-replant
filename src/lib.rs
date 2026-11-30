@@ -15,6 +15,7 @@ pub mod compile;
 pub mod deterministic;
 pub mod ids;
 pub mod mcp;
+mod registry;
 mod runner;
 pub mod server;
 mod store;

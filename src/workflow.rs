@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::{runner, store::Store};
+use crate::{registry::Registry, runner, store::Store};
 
 pub const STRATEGY: &str = "exact-request-verified-tools-v1";
 pub const MAX_JSON_BYTES: usize = 1 << 20;
@@ -250,6 +250,10 @@ pub struct Receipt {
     pub candidates: Vec<ReviewCandidate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stale_record: Option<StaleRecord>,
+    /// Wall-clock millis since UNIX_EPOCH. Absent on receipts written before
+    /// 0.4: `stats.last_stale_at` is then unknown rather than zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<u64>,
     pub reason: Option<String>,
 }
 
@@ -281,6 +285,10 @@ pub struct Stats {
     pub misses: u64,
     #[serde(default)]
     pub stale: u64,
+    /// Newest stale lookup in millis since UNIX_EPOCH; absent when unknown
+    /// (no stale lookup, or all of them predate receipt timestamps).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_stale_at: Option<u64>,
     pub reviews: u64,
     pub rejected: u64,
     pub undos: u64,
@@ -293,7 +301,7 @@ pub struct Stats {
 /// The store is private local state, not an authorization or multi-tenant server.
 pub struct Memo {
     store: Store,
-    tools: ToolRegistry,
+    registry: Registry,
 }
 
 pub(crate) fn digest<T: Serialize>(value: &T) -> Result<String> {
@@ -334,19 +342,51 @@ pub fn similarity(a: &Request, b: &Request) -> f64 {
 }
 
 impl Memo {
+    /// Registry fixed at startup (CLI verbs and tests): replaced only in memory
+    /// by `open_watched` for long-lived servers.
     pub fn open(path: impl AsRef<Path>, tools: ToolRegistry) -> Result<Self> {
-        runner::validate_registry(&tools)?;
+        // Validate the registry before creating state: a refused start must not
+        // leave a store behind.
+        let registry = Registry::fixed(tools)?;
         Ok(Self {
             store: Store::open(path.as_ref())?,
-            tools,
+            registry,
         })
+    }
+
+    /// Long-lived server: the registry file itself is watched, so an operator
+    /// edit lands on the next message instead of requiring a restart.
+    pub fn open_watched(path: impl AsRef<Path>, registry_path: PathBuf) -> Result<Self> {
+        let registry = Registry::load(registry_path)?;
+        Ok(Self {
+            store: Store::open(path.as_ref())?,
+            registry,
+        })
+    }
+
+    pub fn tools(&self) -> &ToolRegistry {
+        self.registry.tools()
+    }
+
+    /// Re-read an edited registry before answering; `None` when nothing changed.
+    pub fn refresh_registry(&mut self) {
+        self.registry.refresh();
+    }
+
+    /// Current registry file, tool count, policy hash and load error.
+    pub fn registry_status(&self) -> Result<crate::registry::RegistryStatus> {
+        self.registry.status()
+    }
+
+    pub fn registry_error(&self) -> Option<&str> {
+        self.registry.error_hint()
     }
 
     pub fn run(&mut self, request: &Request) -> Result<Receipt> {
         let key = request_key(request)?;
         let _lock = self.store.lock()?;
         let history = self.store.history()?;
-        let policy = runner::fingerprint(&self.tools)?;
+        let policy = runner::fingerprint(self.registry.tools())?;
         let last_execution = history.iter().rev().find(|r| {
             r.key == key && r.operation != Operation::Lookup && r.operation != Operation::Reject
         });
@@ -462,7 +502,7 @@ impl Memo {
         let resolved = self.prepare(&input.recipe, &input.request)?;
         let _lock = self.store.lock()?;
         let history = self.store.history()?;
-        let policy = runner::fingerprint(&self.tools)?;
+        let policy = runner::fingerprint(self.registry.tools())?;
         let recipe_hash = digest(&input.recipe)?;
         let receipt = self.receipt(
             &key,
@@ -503,7 +543,7 @@ impl Memo {
         );
         let resolved = self.prepare(&source.recipe, &source.request)?;
         let key = request_key(&source.request)?;
-        let policy = runner::fingerprint(&self.tools)?;
+        let policy = runner::fingerprint(self.registry.tools())?;
         let receipt = self.receipt(
             &key,
             Operation::Rerecord,
@@ -532,7 +572,7 @@ impl Memo {
         let key = request_key(&input.request)?;
         let _lock = self.store.lock()?;
         let history = self.store.history()?;
-        let policy = runner::fingerprint(&self.tools)?;
+        let policy = runner::fingerprint(self.registry.tools())?;
         if self.store.entry(&key)?.is_some() {
             bail!("an exact verified recipe already exists; use run");
         }
@@ -594,7 +634,7 @@ impl Memo {
         let key = request_key(&input.request)?;
         let _lock = self.store.lock()?;
         let history = self.store.history()?;
-        let policy = runner::fingerprint(&self.tools)?;
+        let policy = runner::fingerprint(self.registry.tools())?;
         self.store
             .record(&input.candidate)?
             .context("unknown candidate record")?;
@@ -636,7 +676,7 @@ impl Memo {
         self.validate_calls(&resolved.undo, ToolKind::Undo)?;
         let key = request_key(&record.request)?;
         let history = self.store.history()?;
-        let policy = runner::fingerprint(&self.tools)?;
+        let policy = runner::fingerprint(self.registry.tools())?;
         let receipt = self.receipt(
             &key,
             Operation::Undo,
@@ -653,7 +693,12 @@ impl Memo {
                 receipt.reason = Some(format!("{error:#}"));
                 break;
             }
-            let outcome = runner::execute(&call.tool, &self.tools[&call.tool], &call.input, "undo");
+            let outcome = runner::execute(
+                &call.tool,
+                &self.registry.tools()[&call.tool],
+                &call.input,
+                "undo",
+            );
             let ok = outcome.ok;
             if !ok {
                 receipt.reason = outcome
@@ -701,7 +746,10 @@ impl Memo {
                     stats.executions += 1;
                 }
                 (Operation::Lookup, Status::Miss) => stats.misses += 1,
-                (Operation::Lookup, Status::Stale) => stats.stale += 1,
+                (Operation::Lookup, Status::Stale) => {
+                    stats.stale += 1;
+                    stats.last_stale_at = stats.last_stale_at.max(receipt.at);
+                }
                 (Operation::Lookup, Status::Blocked) => stats.blocked += 1,
                 (Operation::Lookup, Status::Review) => stats.reviews += 1,
                 (Operation::Reject, Status::Rejected) => stats.rejected += 1,
@@ -859,7 +907,8 @@ impl Memo {
     fn validate_calls(&self, calls: &[ToolCall], kind: ToolKind) -> Result<()> {
         for call in calls {
             let spec = self
-                .tools
+                .registry
+                .tools()
                 .get(&call.tool)
                 .with_context(|| format!("unknown tool: {}", call.tool))?;
             ensure!(
@@ -905,6 +954,7 @@ impl Memo {
             calls: Vec::new(),
             candidates: Vec::new(),
             stale_record: None,
+            at: Some(crate::trace::now_millis()),
             reason: None,
         })
     }
@@ -924,8 +974,12 @@ impl Memo {
                     receipt.reason = Some(format!("{error:#}"));
                     break 'phases;
                 }
-                let outcome =
-                    runner::execute(&call.tool, &self.tools[&call.tool], &call.input, phase);
+                let outcome = runner::execute(
+                    &call.tool,
+                    &self.registry.tools()[&call.tool],
+                    &call.input,
+                    phase,
+                );
                 let ok = outcome.ok;
                 if phase == "action" {
                     actions_ran = true;
@@ -948,8 +1002,12 @@ impl Memo {
                     ));
                     break;
                 }
-                let outcome =
-                    runner::execute(&call.tool, &self.tools[&call.tool], &call.input, "undo");
+                let outcome = runner::execute(
+                    &call.tool,
+                    &self.registry.tools()[&call.tool],
+                    &call.input,
+                    "undo",
+                );
                 let ok = outcome.ok;
                 if !ok {
                     let error = outcome.error.clone().unwrap_or_default();
@@ -981,7 +1039,7 @@ impl Memo {
 
     fn verify_policy(&self, expected: &str) -> Result<()> {
         ensure!(
-            runner::fingerprint(&self.tools)? == expected,
+            runner::fingerprint(self.registry.tools())? == expected,
             "tool implementation changed during execution; inspect effects before recording again"
         );
         Ok(())
