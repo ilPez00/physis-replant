@@ -21,6 +21,26 @@ install -m 0755 scripts/gate.sh "$repo/scripts/gate.sh"
 # together, so testing the committed ci.yml against a new gate.sh reports a
 # false failure (and the reverse would report a false pass).
 install -m 0644 .github/workflows/ci.yml "$repo/.github/workflows/ci.yml"
+modes_ok=1
+# Modes must be checked HERE, before cd into the scratch copy: that copy comes
+# from `git archive` and has no .git, so `git ls-files` cannot answer there.
+# The README invokes these as `./scripts/gate.sh`; a committed 100644 breaks a
+# fresh clone with exit 126, and this self-test used to hide it by installing its
+# own copy 0755.
+for script in scripts/gate.sh scripts/test_gate.sh scripts/n8n_live_gate.py \
+              scripts/n8n_claims_workflows.py; do
+  mode=$(git ls-files -s "$script" 2>/dev/null | awk '{print $1}')
+  if [ "$mode" = "100755" ]; then
+    echo "selftest: PASS — $script committed executable (100755)"
+  else
+    echo "selftest: FAIL — $script committed as ${mode:-nothing}; a fresh clone cannot run it."
+    echo "             fix: chmod +x $script && git update-index --chmod=+x $script"
+    echo "             (and: git config core.fileMode  -> must be true on Linux)"
+    modes_ok=0
+  fi
+done
+[ "$modes_ok" = 1 ] || exit 2
+
 cd "$repo" || exit 2
 
 fail=0
@@ -32,6 +52,8 @@ check() { # label expected-rc actual-rc
     fail=1
   fi
 }
+
+
 
 ./scripts/gate.sh --parity >/dev/null 2>&1
 check "parity accepts a checkout whose ci.yml it covers" 0 $?
