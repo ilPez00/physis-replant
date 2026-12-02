@@ -12,6 +12,11 @@ Environment overrides:
   REPLANT_TOOLS         default /home/gio/.replant-n8n/tools.py
   REPLANT_STORE         default /home/gio/.replant-n8n/state
   REPLANT_BIN           default target/release/replant relative to repo root
+  REPLANT_RESTART_CMD   shell command that restarts the replay bridge while
+                        keeping its --store (claimed by "recipe survives bridge
+                        restart"); default: systemctl --user restart replant-bridge
+                        Use scripts/n8n_live_gate.py to run this against an
+                        isolated container + bridge instead of the deployed unit.
 """
 import json
 import os
@@ -29,6 +34,7 @@ TOOLS = pathlib.Path(os.environ.get("REPLANT_TOOLS", "/home/gio/.replant-n8n/too
 STORE = os.environ.get("REPLANT_STORE", "/home/gio/.replant-n8n/state")
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BIN = os.environ.get("REPLANT_BIN", str(ROOT / "target" / "release" / "replant"))
+RESTART = os.environ.get("REPLANT_RESTART_CMD", "systemctl --user restart replant-bridge")
 
 
 def post(url, payload):
@@ -84,7 +90,7 @@ def main():
 
     # B. Restart the bridge; the learned recipe must survive.
     before = counter()
-    subprocess.run(["systemctl", "--user", "restart", "replant-bridge"], check=True)
+    subprocess.run(RESTART, shell=True, check=True)
     time.sleep(1.5)
     receipt = post(LOOP, {"request": req, "record": rec})
     assert receipt["status"] == "succeeded" and receipt["operation"] == "replay", receipt
@@ -106,18 +112,21 @@ def main():
     results.append({"claim": "changed input misses", "status": receipt["status"]})
 
     # E. Changed tool implementation invalidates; restoring it replays again.
+    # Drift on a known request is `stale` (docs/ops-recipes.md §3), not `miss`:
+    # it carries the stored template but still must not execute anything.
     original = TOOLS.read_text()
     before = counter()
     TOOLS.write_text(original + "\n# implementation drift for claims test\n")
     receipt = post(RUN, req)
-    assert receipt["status"] == "miss", receipt
+    assert receipt["status"] == "stale", receipt
+    assert receipt["stale_record"]["recipe"]["steps"] == [{"tool": "increment", "input": {"amount": 1}}]
     assert counter() == before, "drifted implementation must not execute"
     TOOLS.write_text(original)
     receipt = post(RUN, req)
     assert receipt["status"] == "succeeded" and receipt["operation"] == "replay", receipt
     assert counter() == before + 1
-    results.append({"claim": "implementation drift invalidates, restore replays",
-                    "drift": "miss", "restored": receipt["operation"]})
+    results.append({"claim": "implementation drift goes stale without executing, restore replays",
+                    "drift": "stale", "restored": receipt["operation"]})
 
     # F. Failed check blocks reuse; explicit re-record recovers.
     fail_context = "fail-" + stamp

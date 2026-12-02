@@ -17,6 +17,10 @@ repo=$(mktemp -d "$scratch/repo.XXXXXX")
 git archive HEAD | tar -x -C "$repo" || { echo "selftest: git archive failed" >&2; exit 2; }
 # cp would drop the exec bit; the gate is invoked as ./scripts/gate.sh.
 install -m 0755 scripts/gate.sh "$repo/scripts/gate.sh"
+# Compare the working-tree pair, not HEAD: gate.sh and ci.yml are edited
+# together, so testing the committed ci.yml against a new gate.sh reports a
+# false failure (and the reverse would report a false pass).
+install -m 0644 .github/workflows/ci.yml "$repo/.github/workflows/ci.yml"
 cd "$repo" || exit 2
 
 fail=0
@@ -33,12 +37,12 @@ check() { # label expected-rc actual-rc
 check "parity accepts a checkout whose ci.yml it covers" 0 $?
 
 cp .github/workflows/ci.yml "$scratch/ci.yml"
-printf '      - run: echo uncovered-CI-command\n' >> .github/workflows/ci.yml
+printf '      - name: uncovered block step\n        run: |\n          echo uncovered-CI-command\n' >> .github/workflows/ci.yml
 ./scripts/gate.sh --parity >"$scratch/parity.out" 2>&1
-check "parity rejects a ci.yml command the script does not run" 1 $?
+check "parity rejects a block-style ci.yml step the script does not run" 1 $?
 grep -q "uncovered-CI-command" "$scratch/parity.out" \
-  && echo "selftest: PASS — parity named the uncovered command" \
-  || { echo "selftest: FAIL — parity did not name the uncovered command"; fail=1; }
+  && echo "selftest: PASS — parity named the uncovered block command" \
+  || { echo "selftest: FAIL — parity did not name the uncovered block command"; fail=1; }
 cp "$scratch/ci.yml" .github/workflows/ci.yml
 
 # Break a test for real: the gate must go red, not warn.

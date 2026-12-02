@@ -23,11 +23,8 @@ jobs:
         run: python3 -m unittest discover -s scripts -p test_scan_automation.py -v
       - run: python3 scripts/benchmark.py --binary target/release/replant
       - name: End-to-end acceptance (CLI, HTTP, SDKs, MCP stdio; real effects)
-        run: |
-          out="$(mktemp -u /tmp/replant-acceptance.XXXXXX)"
-          python3 scripts/issue1_acceptance.py --binary target/release/replant \
-            --out "$out" --host 127.0.0.1 | tee /tmp/acceptance.json
-          grep -q '"status": "PASS"' /tmp/acceptance.json
+        # Same text as scripts/gate.sh's acceptance step; --parity compares them.
+        run: python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-acceptance.XXXXXX)" --host 127.0.0.1 ${LONG:+--long-timeout-proof} | tee /tmp/acceptance.json; grep -q "status.: .PASS." /tmp/acceptance.json
       - name: Python SDK and adapters
         working-directory: sdk/python
         run: python3 -m unittest -v test_client.py test_adapters.py
@@ -40,3 +37,18 @@ jobs:
       - name: n8n community node
         working-directory: n8n-nodes-replant
         run: node --test test/node.test.js
+  live:
+    runs-on: ubuntu-latest
+    # The claims contract against a real n8n in a throwaway container: real
+    # webhooks, real replays, a real bridge restart. Separate job so a container
+    # boot does not slow the unit gate, but still blocking — a live claim that can
+    # fail silently is not a claim.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: cargo build --locked --release
+      - name: Live n8n claims (record, replay, stale, blocked, re-record)
+        run: python3 scripts/n8n_live_gate.py --binary target/release/replant --out /tmp/replant-live-ci

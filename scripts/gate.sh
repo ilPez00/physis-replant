@@ -10,6 +10,7 @@
 #   scripts/gate.sh            # everything CI runs + acceptance + TS typecheck
 #   scripts/gate.sh --fast     # fmt + clippy + cargo test (no release/build)
 #   scripts/gate.sh --long     # + the 121 s long-deadline proof (~3 min)
+#   scripts/gate.sh --live     # + live n8n claims against a docker container (~3 min)
 #   scripts/gate.sh --parity   # only check this file still matches ci.yml
 #   scripts/gate.sh --report   # also write docs/verification-<date>.md
 #
@@ -20,15 +21,17 @@ cd "$(dirname "$0")/.." || exit 2
 
 FAST=0
 LONG=0
+LIVE=0
 PARITY_ONLY=0
 REPORT=0
 for arg in "$@"; do
   case "$arg" in
     --fast) FAST=1 ;;
     --long) LONG=1 ;;
+    --live) LIVE=1 ;;
     --parity) PARITY_ONLY=1 ;;
     --report) REPORT=1 ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
     *) echo "gate: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -47,12 +50,17 @@ steps=(
   "release-build|cargo build --locked --release"
   "scanner|python3 -m unittest discover -s scripts -p test_scan_automation.py -v"
   "benchmark|python3 scripts/benchmark.py --binary target/release/replant"
-  'acceptance|d=$(mktemp -d /tmp/replant-acceptance.XXXXXX) && rmdir "$d" && python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$d" --host 127.0.0.1 $LONG_FLAG | grep -q "\"status\": \"PASS\""; rc=$?; [ $rc = 0 ] && echo "acceptance PASS ($d/report.json)" || { echo "acceptance FAIL: $d/report.json"; tail -20 "$d/report.json" 2>/dev/null; }; exit $rc'
+  'acceptance|python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-acceptance.XXXXXX)" --host 127.0.0.1 ${LONG:+--long-timeout-proof} | tee /tmp/acceptance.json; grep -q "status.: .PASS." /tmp/acceptance.json'
   "python-sdk|cd sdk/python && python3 -m unittest -v test_client.py test_adapters.py"
   "ts-sdk|cd sdk/typescript && node --test test.mjs"
   "ts-typecheck|cd sdk/typescript && npx -y -p typescript tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler typecheck.ts"
   "n8n-node|cd n8n-nodes-replant && node --test test/node.test.js"
 )
+# --live: the same claims through a real n8n in a throwaway container. Opt-in,
+# because it needs docker and the image, and costs ~3 minutes of container boot.
+if [ "$LIVE" = 1 ]; then
+  steps+=('n8n-live|python3 scripts/n8n_live_gate.py --binary target/release/replant --out /tmp/replant-live-ci')
+fi
 # clippy is not in ci.yml but README/FLEET call it part of "done"; --fast keeps
 # it because it is the 20-second gate that catches most real breakage.
 fast_steps=(
@@ -62,20 +70,71 @@ fast_steps=(
 )
 [ "$FAST" = 1 ] && steps=("${fast_steps[@]}")
 
-# Every CI `run:` line must appear in this script, verbatim. Cheap, and it is
-# the only thing that stops the two lists from disagreeing. One direction only:
-# CI must be a subset of gate.sh, because that is what makes "green here" mean
-# "green there". Extra local steps (clippy) are allowed.
+# Every command CI runs must appear in this script. Cheap, and it is the only
+# thing that stops the two lists from disagreeing. One direction only: CI must be
+# a subset of gate.sh, because that is what makes "green here" mean "green there".
+# Extra local steps (clippy, container live gate) are allowed.
+#
+# Extracted with awk rather than a line grep, because all three YAML spellings
+# must count and missing one is exactly how the lists drifted before:
+#   - run: cmd
+#   - run: |          (and >-, and a bare `run:`)
+#       cmd
 parity() {
-  local ci=.github/workflows/ci.yml missing=0 line cmd
+  local ci=.github/workflows/ci.yml missing=0 fragment checked=0
   [ -f "$ci" ] || { echo "gate: no $ci to check against" >&2; return 2; }
-  while IFS= read -r line; do
-    cmd=${line#*- run: }
-    [ "$cmd" != "$line" ] || continue
-    [ -n "$cmd" ] || continue
-    grep -qF -- "$cmd" "$0" || { echo "gate: ci.yml runs a command this script does not: $cmd"; missing=1; }
-  done < "$ci"
-  [ "$missing" = 0 ] && echo "gate: parity ok, every ci.yml run command is covered"
+  # Print every shell line a `run:` key contributes, dedented and in order.
+  local commands
+  commands=$(awk '
+    function indent_of(s,  i) { i = 1; while (i <= length(s) && substr(s,i,1) == " ") i++; return i - 1 }
+    /^[[:space:]]*(-[[:space:]]+)?run:/ {
+      line = $0
+      sub(/^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*/, "", line)
+      sub(/[[:space:]]+$/, "", line)
+      if (line != "|" && line != ">" && line != ">-" && line != "|-" && line != "") {
+        print "@@ " line
+        block = 0
+      } else {
+        block = 1
+        base = indent_of($0)
+        print "@@"
+      }
+      next
+    }
+    block {
+      if ($0 ~ /^[[:space:]]*$/) next
+      if (indent_of($0) <= base) { block = 0; next }
+      line = $0
+      sub(/^[[:space:]]+/, "", line)
+      print line
+    }
+  ' "$ci")
+  # One comparison per `run:` step: normalise whitespace and compare the whole
+  # block, since a multi-line shell step is not a list of independent commands.
+  local step="" fragment
+  flush() {
+    [ -n "$step" ] || return 0
+    checked=$((checked + 1))
+    grep -qF -- "$step" "$0" \
+      || { echo "gate: ci.yml runs a command this script does not:"; echo "    $step"; missing=1; }
+    step=""
+  }
+  while IFS= read -r fragment; do
+    if [ "$fragment" = "@@" ] || [ "${fragment#@@ }" != "$fragment" ]; then
+      flush
+      [ "$fragment" = "@@" ] && continue
+      fragment=${fragment#@@ }
+    fi
+    fragment=$(printf '%s' "$fragment" | sed -e 's/[[:space:]][[:space:]]*/ /g' -e 's/^ //' -e 's/ $//')
+    [ -n "$fragment" ] || continue
+    case "$fragment" in
+      '#'*) continue ;;
+      *'${{'*) continue ;;
+    esac
+    step="${step:+$step }$fragment"
+  done <<< "$commands"
+  flush
+  [ "$missing" = 0 ] && echo "gate: parity ok, all $checked ci.yml steps covered"
   return "$missing"
 }
 

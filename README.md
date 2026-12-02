@@ -28,19 +28,25 @@ One command, no model, no orchestrator — it is bash and it runs what CI runs:
 ```sh
 scripts/gate.sh --fast      # fmt + clippy + cargo test      (~35 s)
 scripts/gate.sh             # everything ci.yml runs + strict TS typecheck (~1 min)
+scripts/gate.sh --live      # + live n8n claims in a docker container (~2 min)
+scripts/gate.sh --long      # + the 121 s long-deadline proof (~3 min)
 scripts/gate.sh --parity    # only: does gate.sh still cover every ci.yml command?
 scripts/gate.sh --report    # also writes docs/verification-<date>.md
 scripts/test_gate.sh        # prove the gate can fail (self-test, ~1 min)
 ```
 
 `--parity` is what keeps the list from drifting: it fails, naming the command, when
-`.github/workflows/ci.yml` runs something `gate.sh` does not. The self-test asserts
-both directions — green on an untouched checkout, red and *naming the failing step*
-when a test is broken or a CI command is uncovered.
+`.github/workflows/ci.yml` runs something `gate.sh` does not — including
+block-style `run: |` steps, which is how the lists drifted before. The self-test
+asserts both directions — green on an untouched checkout, red and *naming the
+failing step* when a test is broken or a CI command is uncovered.
 
 The gate includes `scripts/issue1_acceptance.py` (real CLI/HTTP/SDK/MCP effects,
-1 s). `--long` adds the 121-second long-deadline proof. Receipts for both, and
-for the live n8n record→replay run, are in [`docs/evidence/`](docs/evidence/README.md).
+1 s). `--live` runs the seven n8n claims against a real n8n in a throwaway
+container; what that needs and what it asserts is in
+[`docs/n8n-live-gate.md`](docs/n8n-live-gate.md). `--long` adds the 121-second
+long-deadline proof. Receipts for all of these are in
+[`docs/evidence/`](docs/evidence/README.md).
 
 ## The problem
 
