@@ -172,6 +172,17 @@ parity() {
 
 if [ "$PARITY_ONLY" = 1 ]; then parity; exit $?; fi
 
+# core.fileMode=false makes git ignore the executable bit entirely: `chmod +x` is
+# silently dropped on commit. That cost four attempts on this repo — each "fixed"
+# and then reverted by the next commit — while the README told people to run
+# `./scripts/gate.sh`. It is a per-clone setting, so it must be checked, not
+# assumed. Only meaningful on Linux/macOS; on Windows the bit does not exist.
+if [ "$(git config core.fileMode)" = "false" ]; then
+  echo "gate: WARNING — core.fileMode=false: executable bits are not tracked." >&2
+  echo "      A 'chmod +x' will be silently dropped on the next commit." >&2
+  echo "      fix: git config core.fileMode true" >&2
+fi
+
 if [ "$FAST" = 0 ] && [ -x "$HOME/dev/loom/gates/disk-guard.sh" ]; then
   "$HOME/dev/loom/gates/disk-guard.sh" --path . --min-free-gb 10 || exit 1
 fi
