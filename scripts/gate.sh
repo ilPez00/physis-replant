@@ -42,7 +42,7 @@ steps=(
   "benchmark|python3 scripts/benchmark.py --binary target/release/replant"
   "python-sdk|cd sdk/python && python3 -m unittest -v test_client.py test_adapters.py"
   "ts-sdk|cd sdk/typescript && node --test test.mjs"
-  "ts-typecheck|cd sdk/typescript && tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler typecheck.ts"
+  "ts-typecheck|cd sdk/typescript && npx -y -p typescript tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler typecheck.ts"
   "n8n-node|cd n8n-nodes-replant && node --test test/node.test.js"
 )
 # clippy is not in ci.yml but README/FLEET call it part of "done"; --fast keeps

@@ -30,7 +30,7 @@ jobs:
         run: node --test test.mjs
       - name: TypeScript SDK strict typecheck
         working-directory: sdk/typescript
-        run: tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler typecheck.ts
+        run: npx -y -p typescript tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler typecheck.ts
       - name: n8n community node
         working-directory: n8n-nodes-replant
         run: node --test test/node.test.js
