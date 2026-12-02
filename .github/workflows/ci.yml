@@ -24,7 +24,11 @@ jobs:
       - run: python3 scripts/benchmark.py --binary target/release/replant
       - name: End-to-end acceptance (CLI, HTTP, SDKs, MCP stdio; real effects)
         # Same text as scripts/gate.sh's acceptance step; --parity compares them.
-        run: python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-acceptance.XXXXXX)" --host 127.0.0.1 ${LONG:+--long-timeout-proof} | tee /tmp/acceptance.json; grep -q "status.: .PASS." /tmp/acceptance.json
+        run: >-
+          python3 scripts/issue1_acceptance.py --binary target/release/replant
+          --out "$(mktemp -u /tmp/replant-acceptance.XXXXXX)" --host 127.0.0.1
+          ${LONG:+--long-timeout-proof} | tee /tmp/acceptance.json;
+          grep -q "status.: .PASS." /tmp/acceptance.json
       - name: Python SDK and adapters
         working-directory: sdk/python
         run: python3 -m unittest -v test_client.py test_adapters.py
