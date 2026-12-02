@@ -2,15 +2,22 @@
 
 Machine-readable receipts for claims the README makes. Each file is produced by
 a command, not written by hand; the command is named in the file or below it.
+Where that is not true it says so in the row — a hand-assembled summary that does
+not admit it is worse than no receipt, because it looks like machine output.
+
+The strongest receipts are `n8n-live-gate-2026-12-02.json` and
+`n8n-live-model-2026-12-02.json`: both are the harness's own `report.json`,
+written by the process that ran the claims, and both are reproducible with one
+command.
 
 | file | produced by | claim it backs |
 |---|---|---|
 | [`long-deadline-2026-12-02.json`](long-deadline-2026-12-02.json) | `scripts/issue1_acceptance.py --long-timeout-proof` (also `scripts/gate.sh --long`) | one real action ran **121.15 s**, past the former 120 s cap, and its independent check passed. 9 checks green. |
-| [`n8n-live-2026-12-02.json`](n8n-live-2026-12-02.json) | n8n 3.4.1 container webhook → `replant serve` bridge → real counter tool | **1 `record` + 4 `replay`, counter 0→5.** Replay re-executed the action and the check; no cached side effect. Model-free path: no LLM planner inside n8n. |
+| [`n8n-live-2026-12-02.json`](n8n-live-2026-12-02.json) | **assembled by hand** from 5 curl responses against a container + host bridge; no harness wrote it | **1 `record` + 4 `replay`, counter 0→5.** Superseded by `n8n-live-gate-2026-12-02.json`, which asserts the same loop through a script. Kept because it is honest about its weaker provenance. |
 | [`n8n-claims-test-2026-12-02.json`](n8n-claims-test-2026-12-02.json) | `scripts/n8n_claims_test.py` against the deployed `replant-bridge` unit | all **7 claims pass** through real n8n webhooks: record-then-4-replays, survives bridge restart, changed context/input miss, implementation drift invalidates and restore replays, failed check blocks then explicit re-record recovers, stats measured (120 records / 136 replays). |
 | [`n8n-live-gate-2026-12-02.json`](n8n-live-gate-2026-12-02.json) | `scripts/gate.sh --live` / `scripts/n8n_live_gate.py`, isolated container | the same **7 claims** from a throwaway container + ephemeral bridge, no shared state touched, container removed afterwards. This is the repeatable form: one command, and CI runs it as a separate `live` job. |
 | [`n8n-live-model-2026-12-02.json`](n8n-live-model-2026-12-02.json) | `scripts/gate.sh --model` (real model inside n8n) | **10 iterations: 10 calls / 4,520 tokens → 1 call / 452 tokens, 90.0% saved**, both arms 10 real actions + 10 checks. Reproduces the README's headline row on current content. |
-| [`../verification-2026-12-02.md`](../verification-2026-12-02.md) | `scripts/gate.sh --report` | 10 steps PASS, 38 s, at a named commit. |
+| [`../verification-2026-12-02.md`](../verification-2026-12-02.md) | `scripts/gate.sh --report` | 10 steps PASS, 43 s, at commit `a4892df`. Timings vary per host and load; the commit and step list are the stable part. |
 
 ## How to reproduce
 

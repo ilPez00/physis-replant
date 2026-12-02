@@ -40,8 +40,13 @@ for arg in "$@"; do
 done
 
 # The 121-second proof is opt-in: it is the only step that costs real wall clock.
+# The flag is a separate variable, exported, because each step runs in a `bash -c`
+# subshell: an unexported variable expands to nothing and --long silently does
+# nothing (that happened — the run "passed" in 2s without running the proof), and
+# `${LONG:+...}` would wrongly expand for LONG=0, since "0" is a set value.
 LONG_FLAG=""
 [ "$LONG" = 1 ] && LONG_FLAG="--long-timeout-proof"
+export LONG_FLAG
 
 RUST_TESTS=$(grep -c '#\[test\]' src/*.rs tests/*.rs | awk -F: '{s+=$2} END{print s}')
 
@@ -53,7 +58,7 @@ steps=(
   "release-build|cargo build --locked --release"
   "scanner|python3 -m unittest discover -s scripts -p test_scan_automation.py -v"
   "benchmark|python3 scripts/benchmark.py --binary target/release/replant"
-  'acceptance|python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-acceptance.XXXXXX)" --host 127.0.0.1 ${LONG:+--long-timeout-proof} | tee /tmp/acceptance.json; grep -q "status.: .PASS." /tmp/acceptance.json'
+  'acceptance|d=$(mktemp -u /tmp/replant-acceptance.XXXXXX) && python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$d" --host 127.0.0.1 $LONG_FLAG > /tmp/acceptance.json 2>&1; rc=$?; tail -3 /tmp/acceptance.json; [ $rc = 0 ] && rm -rf "$d"; exit $rc'
   "python-sdk|cd sdk/python && python3 -m unittest -v test_client.py test_adapters.py"
   "ts-sdk|cd sdk/typescript && node --test test.mjs"
   "ts-typecheck|cd sdk/typescript && npx -y -p typescript tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler typecheck.ts"
@@ -62,14 +67,14 @@ steps=(
 # --live: the same claims through a real n8n in a throwaway container. Opt-in,
 # because it needs docker and the image, and costs ~3 minutes of container boot.
 if [ "$LIVE" = 1 ]; then
-  steps+=('n8n-live|python3 scripts/n8n_live_gate.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-live.XXXXXX)"')
+  steps+=('n8n-live|d=$(mktemp -u /tmp/replant-live.XXXXXX); python3 scripts/n8n_live_gate.py --binary target/release/replant --out "$d"; rc=$?; [ $rc = 0 ] && rm -rf "$d"; exit $rc')
 fi
 # --model: the headline claim (one planner call, then replays) measured with a
 # real model inside n8n. Needs REPLANT_LLM_URL (and key, if any) plus docker; the
 # claim is about token accounting, so a fixture "planner" would prove nothing.
 if [ "$MODEL" = 1 ]; then
   : "${REPLANT_LLM_URL:?gate --model needs REPLANT_LLM_URL, e.g. http://host:8088/v1/chat/completions}"
-  steps+=('n8n-model|python3 scripts/n8n_runtime_benchmark.py --iterations 10 --directory "$(mktemp -u /tmp/replant-model.XXXXXX)" --host 127.0.0.1 --container n8nio/n8n:latest')
+  steps+=('n8n-model|d=$(mktemp -u /tmp/replant-model.XXXXXX); python3 scripts/n8n_runtime_benchmark.py --iterations 10 --directory "$d" --host 127.0.0.1 --container n8nio/n8n:latest; rc=$?; [ $rc = 0 ] && rm -rf "$d"; exit $rc')
 fi
 # clippy is not in ci.yml but README/FLEET call it part of "done"; --fast keeps
 # it because it is the 20-second gate that catches most real breakage.
@@ -119,15 +124,31 @@ parity() {
       print line
     }
   ' "$ci")
-  # One comparison per `run:` step: normalise whitespace and compare the whole
-  # block, since a multi-line shell step is not a list of independent commands.
+  # One comparison per `run:` step. Shell separators are removed from both sides
+  # before comparing: `a; b` and `a` newline `b` are the same script, and a YAML
+  # block scalar turns one into the other. Comparing raw text would demand the two
+  # files be byte-identical, forcing valid shell to be rewritten to please the
+  # checker — which is how a gate starts testing itself instead of the code.
   local step="" fragment
+  local self_norm
+  self_norm=$(mktemp)
+  # One line, separators gone: both files are collapsed the same way so a
+  # multi-line YAML block can match a one-line gate.sh entry.
+  tr '\n' ' ' < "$0" | sed -e 's/[[:space:]][[:space:]]*/ /g' -e 's/; */ /g' > "$self_norm"
   flush() {
     [ -n "$step" ] || return 0
     checked=$((checked + 1))
-    grep -qF -- "$step" "$0" \
+    grep -qF -- "$step" "$self_norm" \
       || { echo "gate: ci.yml runs a command this script does not:"; echo "    $step"; missing=1; }
     step=""
+  }
+  normalise() {
+    # Strip the YAML scalar quoting too (`run: 'cmd'` keeps the quotes as literal
+    # text otherwise), so a quoted one-liner compares equal to the bare form.
+    printf '%s' "$1" | sed -e 's/^ *//' -e 's/ *$//' \
+                               -e "s/^'//" -e "s/'\$//" \
+                               -e 's/^"//' -e 's/"$//' \
+                               -e 's/[[:space:]][[:space:]]*/ /g' -e 's/; */ /g'
   }
   while IFS= read -r fragment; do
     if [ "$fragment" = "@@" ] || [ "${fragment#@@ }" != "$fragment" ]; then
@@ -135,15 +156,16 @@ parity() {
       [ "$fragment" = "@@" ] && continue
       fragment=${fragment#@@ }
     fi
-    fragment=$(printf '%s' "$fragment" | sed -e 's/[[:space:]][[:space:]]*/ /g' -e 's/^ //' -e 's/ $//')
+    fragment=$(normalise "$fragment")
     [ -n "$fragment" ] || continue
     case "$fragment" in
       '#'*) continue ;;
       *'${{'*) continue ;;
     esac
-    step="${step:+$step }$fragment"
+    step=$(normalise "${step:+$step }$fragment")
   done <<< "$commands"
   flush
+  rm -f "$self_norm"
   [ "$missing" = 0 ] && echo "gate: parity ok, all $checked ci.yml steps covered"
   return "$missing"
 }

@@ -24,11 +24,7 @@ jobs:
       - run: python3 scripts/benchmark.py --binary target/release/replant
       - name: End-to-end acceptance (CLI, HTTP, SDKs, MCP stdio; real effects)
         # Same text as scripts/gate.sh's acceptance step; --parity compares them.
-        run: >-
-          python3 scripts/issue1_acceptance.py --binary target/release/replant
-          --out "$(mktemp -u /tmp/replant-acceptance.XXXXXX)" --host 127.0.0.1
-          ${LONG:+--long-timeout-proof} | tee /tmp/acceptance.json;
-          grep -q "status.: .PASS." /tmp/acceptance.json
+        run: 'd=$(mktemp -u /tmp/replant-acceptance.XXXXXX) && python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$d" --host 127.0.0.1 $LONG_FLAG > /tmp/acceptance.json 2>&1; rc=$?; tail -3 /tmp/acceptance.json; [ $rc = 0 ] && rm -rf "$d"; exit $rc'
       - name: Python SDK and adapters
         working-directory: sdk/python
         run: python3 -m unittest -v test_client.py test_adapters.py
@@ -55,4 +51,4 @@ jobs:
           python-version: "3.12"
       - run: cargo build --locked --release
       - name: Live n8n claims (record, replay, stale, blocked, re-record)
-        run: python3 scripts/n8n_live_gate.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-live.XXXXXX)"
+        run: 'd=$(mktemp -u /tmp/replant-live.XXXXXX); python3 scripts/n8n_live_gate.py --binary target/release/replant --out "$d"; rc=$?; [ $rc = 0 ] && rm -rf "$d"; exit $rc'
