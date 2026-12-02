@@ -38,6 +38,10 @@ scripts/test_gate.sh        # prove the gate can fail (self-test, ~1 min)
 both directions — green on an untouched checkout, red and *naming the failing step*
 when a test is broken or a CI command is uncovered.
 
+The gate includes `scripts/issue1_acceptance.py` (real CLI/HTTP/SDK/MCP effects,
+1 s). `--long` adds the 121-second long-deadline proof. Receipts for both, and
+for the live n8n record→replay run, are in [`docs/evidence/`](docs/evidence/README.md).
+
 ## The problem
 
 Agents are great at figuring out a task once and terrible at remembering it.

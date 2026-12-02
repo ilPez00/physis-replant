@@ -1,0 +1,935 @@
+{
+  "binary": "/home/gio/dev/physis-replant-issue1-20261112/target/release/replant",
+  "binary_sha256": "692da48d3419b98e73c12d84193d72c5700c7aa3ae267c084c76d035db2a636b",
+  "checks": [
+    "CLI record and exact replay re-execute actual actions and independent checks",
+    "near-match does not execute; explicit approval binds new input; multi-role undo blocks replay",
+    "stale lookup preserves template with zero effects; explicit checked rerecord replaces index; obsolete id refuses",
+    "malformed later undo binding refuses before any earlier action",
+    "failed real check retains JSON/stdout/stderr/exit=1 and prevents subsequent replay",
+    "real authenticated HTTP and Python SDK stale/rerecord; unauthorized mutation refused",
+    "real TypeScript SDK HTTP replay against built bridge",
+    "real MCP stdio advertises eight tools and projects stale/rerecord/replay",
+    "real action exceeds 120 seconds and passes an independent state check under explicit 180000ms deadline"
+  ],
+  "receipts": [
+    {
+      "transport": "cli",
+      "command": "record",
+      "exit": 0,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 45634,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 45623,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 107280,
+        "engine_version": "0.3.0",
+        "id": "396cc534a1117878cfd391a9ba92bf52532e8d56505da305377f2af5067feefc",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "record",
+        "policy_hash": "9a2a0dd754880d382587e920289a580764a5266e43e67e3cb6f6f1e07b4aadfb",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "run",
+      "exit": 0,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 47775,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 47698,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 110483,
+        "engine_version": "0.3.0",
+        "id": "7404a9d10a5f622d1d522154755d34e36cc6e3413304b8692b07aa2cc2aeb738",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "replay",
+        "policy_hash": "9a2a0dd754880d382587e920289a580764a5266e43e67e3cb6f6f1e07b4aadfb",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "run",
+      "exit": 0,
+      "result": {
+        "calls": [],
+        "candidates": [
+          {
+            "id": "396cc534a1117878cfd391a9ba92bf52532e8d56505da305377f2af5067feefc",
+            "request": {
+              "context": {
+                "fixture": "issue1"
+              },
+              "input": {
+                "days": 3
+              },
+              "prompt": "set the requested number of seed days for the isolated fixture then independently verify the persisted state"
+            },
+            "similarity": 0.8823529411764706
+          }
+        ],
+        "elapsed_us": 0,
+        "engine_version": "0.3.0",
+        "id": "2e347641e81cd4fe1f671ec018c524ef71abb15143443f945e011368d24a40ab",
+        "key": "c06dd11fd6c13efe7abc3f9d8f4a9f0d2b3a7bd44d30082090080412d696114f",
+        "operation": "lookup",
+        "policy_hash": "9a2a0dd754880d382587e920289a580764a5266e43e67e3cb6f6f1e07b4aadfb",
+        "provider_calls": 0,
+        "reason": "near-match recipes require explicit approval",
+        "recipe_hash": null,
+        "status": "review",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "approve",
+      "exit": 0,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 47806,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 4,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 4}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 49752,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 4
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 4}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 113132,
+        "engine_version": "0.3.0",
+        "id": "02717e6ad14531c2943025a1c91389a110a18b2fe256aed30f0e56ef51e4014a",
+        "key": "c06dd11fd6c13efe7abc3f9d8f4a9f0d2b3a7bd44d30082090080412d696114f",
+        "operation": "approve",
+        "policy_hash": "9a2a0dd754880d382587e920289a580764a5266e43e67e3cb6f6f1e07b4aadfb",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "undo",
+      "exit": 0,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 47767,
+            "error": null,
+            "exit_code": 0,
+            "kind": "undo",
+            "ok": true,
+            "output": {
+              "days": 0,
+              "ok": true
+            },
+            "phase": "undo",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 0}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          }
+        ],
+        "elapsed_us": 52441,
+        "engine_version": "0.3.0",
+        "id": "8de259f8cdeba835df37ba395cacfd99c54472057a36758d5e063e5d8ec9b9fa",
+        "key": "c06dd11fd6c13efe7abc3f9d8f4a9f0d2b3a7bd44d30082090080412d696114f",
+        "operation": "undo",
+        "policy_hash": "9a2a0dd754880d382587e920289a580764a5266e43e67e3cb6f6f1e07b4aadfb",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "run",
+      "exit": 1,
+      "result": {
+        "calls": [],
+        "elapsed_us": 0,
+        "engine_version": "0.3.0",
+        "id": "6ce4399fa9e1dc716d66c6e220e4b9c99d0b4f8d38a0a581a40762128d7f46f2",
+        "key": "c06dd11fd6c13efe7abc3f9d8f4a9f0d2b3a7bd44d30082090080412d696114f",
+        "operation": "lookup",
+        "policy_hash": "9a2a0dd754880d382587e920289a580764a5266e43e67e3cb6f6f1e07b4aadfb",
+        "provider_calls": 0,
+        "reason": "prior execution failed, was interrupted, was undone, or lacks its index; inspect effects before recording again",
+        "recipe_hash": null,
+        "status": "blocked",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "run",
+      "exit": 0,
+      "result": {
+        "calls": [],
+        "elapsed_us": 0,
+        "engine_version": "0.3.0",
+        "id": "5c9ec0666f24c0192303549b8262f16b60e44ecab97e145eec5dab4da11687c2",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "lookup",
+        "policy_hash": "6be6e8e172bb626a2ad12358f97a7a51fa0be133cdefaa15316f40f39870a014",
+        "provider_calls": 0,
+        "reason": "tool implementation, registry or engine changed",
+        "recipe_hash": null,
+        "stale_record": {
+          "id": "396cc534a1117878cfd391a9ba92bf52532e8d56505da305377f2af5067feefc",
+          "recipe": {
+            "bind_inputs": true,
+            "checks": [
+              {
+                "input": {
+                  "days": {
+                    "$input": "days"
+                  }
+                },
+                "tool": "check"
+              }
+            ],
+            "preconditions": [],
+            "steps": [
+              {
+                "input": {
+                  "days": {
+                    "$input": "days"
+                  }
+                },
+                "tool": "apply"
+              }
+            ],
+            "undo": [
+              {
+                "input": {
+                  "days": 0
+                },
+                "tool": "apply"
+              }
+            ]
+          }
+        },
+        "status": "stale",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "rerecord",
+      "exit": 0,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 47726,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 51904,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 115018,
+        "engine_version": "0.3.0",
+        "id": "c5e90b6659794995b5153f21d178c87d500f7a4f0f9d195f3d671055f6071ecc",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "rerecord",
+        "policy_hash": "6be6e8e172bb626a2ad12358f97a7a51fa0be133cdefaa15316f40f39870a014",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "run",
+      "exit": 0,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 47682,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 45504,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 108924,
+        "engine_version": "0.3.0",
+        "id": "a9863b6dcce89ff4c994de545f36f08fd4884e0298c4d993881ad3563fb4d1e7",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "replay",
+        "policy_hash": "6be6e8e172bb626a2ad12358f97a7a51fa0be133cdefaa15316f40f39870a014",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "rerecord",
+      "exit": 1,
+      "result": {
+        "reason": "source is not a current, indexed, successfully verified record",
+        "status": "failed"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "record",
+      "exit": 1,
+      "result": {
+        "reason": "missing $input selector: missing",
+        "status": "failed"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "record",
+      "exit": 1,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 50257,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 47596,
+            "error": "fail: tool exited unsuccessfully: exit status: 1",
+            "exit_code": 1,
+            "kind": "check",
+            "ok": false,
+            "output": {
+              "error": "seed fixture deliberately failed",
+              "ok": false
+            },
+            "phase": "check",
+            "stderr": "independent check diagnostic tail\n",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": false, \"error\": \"seed fixture deliberately failed\"}\n",
+            "stdout_truncated": false,
+            "tool": "fail"
+          }
+        ],
+        "elapsed_us": 109063,
+        "engine_version": "0.3.0",
+        "id": "05310d86fdaa14ef7df8b25c3e31c5ac18de6d1c0de8d27e6c49922901d9894a",
+        "key": "3f27822af5ebfe49160386d07421c7f361a3769ec4811d6620280a4f6b6760af",
+        "operation": "record",
+        "policy_hash": "6be6e8e172bb626a2ad12358f97a7a51fa0be133cdefaa15316f40f39870a014",
+        "provider_calls": 0,
+        "reason": "fail: tool exited unsuccessfully: exit status: 1",
+        "recipe_hash": "316ae673cdf70e0890e23e00cb5643b618b22a96371f7977a589eb450dee7ac2",
+        "status": "failed",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "run",
+      "exit": 1,
+      "result": {
+        "calls": [],
+        "elapsed_us": 0,
+        "engine_version": "0.3.0",
+        "id": "ca92f92e443c7a23daa0b4090dfa0604ab1510a97d95655f297b84ad407fa335",
+        "key": "3f27822af5ebfe49160386d07421c7f361a3769ec4811d6620280a4f6b6760af",
+        "operation": "lookup",
+        "policy_hash": "6be6e8e172bb626a2ad12358f97a7a51fa0be133cdefaa15316f40f39870a014",
+        "provider_calls": 0,
+        "reason": "prior execution failed, was interrupted, was undone, or lacks its index; inspect effects before recording again",
+        "recipe_hash": null,
+        "status": "blocked",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "stats",
+      "exit": 0,
+      "result": {
+        "blocked": 2,
+        "executions": 7,
+        "failures": 1,
+        "misses": 0,
+        "pending": 0,
+        "rejected": 0,
+        "replay_share_percent": 28.571428571428573,
+        "reviews": 1,
+        "stale": 1,
+        "undo_failures": 0,
+        "undos": 1,
+        "verified_records": 3,
+        "verified_replays": 2
+      }
+    },
+    {
+      "transport": "python-sdk-http",
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 50615,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 48622,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 115674,
+        "engine_version": "0.3.0",
+        "id": "67550f2a6ee0f3628e198cc2561560f706f85da92d11057c3f47885c4976a6bf",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "rerecord",
+        "policy_hash": "f3f2571ecb73cf023c2154c9c76cdde133d8c3723d71383a397e072b1474d9b3",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "typescript-sdk-http",
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 58735,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 48248,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 123092,
+        "engine_version": "0.3.0",
+        "id": "b02dbefce4cedcb08369f82e939d4272dd7ea22a92c18bcbbc69535e5b6c770b",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "replay",
+        "policy_hash": "f3f2571ecb73cf023c2154c9c76cdde133d8c3723d71383a397e072b1474d9b3",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "record",
+      "exit": 0,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 49855,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 51897,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 117572,
+        "engine_version": "0.3.0",
+        "id": "52ef461137ebf942862498fac5c5aa3de987f36f5cbafb5faf943d9d6451e751",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "record",
+        "policy_hash": "f3f2571ecb73cf023c2154c9c76cdde133d8c3723d71383a397e072b1474d9b3",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "mcp",
+      "result": {
+        "calls": [],
+        "elapsed_us": 0,
+        "engine_version": "0.3.0",
+        "id": "233a125c11ddf0f08bd745680035c84c93112694e31778975fca89e2e07237df",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "lookup",
+        "policy_hash": "1c4354fd83171f6a8b343f5ad75c40c99451c23f66cf98d401bba98fe4ad1443",
+        "provider_calls": 0,
+        "reason": "tool implementation, registry or engine changed",
+        "recipe_hash": null,
+        "stale_record": {
+          "id": "52ef461137ebf942862498fac5c5aa3de987f36f5cbafb5faf943d9d6451e751",
+          "recipe": {
+            "bind_inputs": true,
+            "checks": [
+              {
+                "input": {
+                  "days": {
+                    "$input": "days"
+                  }
+                },
+                "tool": "check"
+              }
+            ],
+            "preconditions": [],
+            "steps": [
+              {
+                "input": {
+                  "days": {
+                    "$input": "days"
+                  }
+                },
+                "tool": "apply"
+              }
+            ],
+            "undo": [
+              {
+                "input": {
+                  "days": 0
+                },
+                "tool": "apply"
+              }
+            ]
+          }
+        },
+        "status": "stale",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "mcp",
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 53884,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 49786,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 118463,
+        "engine_version": "0.3.0",
+        "id": "489c33deaa32e00f160e2473cc018caf2a3ef6d8200301d8b7646200083334f7",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "rerecord",
+        "policy_hash": "1c4354fd83171f6a8b343f5ad75c40c99451c23f66cf98d401bba98fe4ad1443",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "mcp",
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 53991,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 3,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 3}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 49824,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 3
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 3}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 118975,
+        "engine_version": "0.3.0",
+        "id": "03807c8de335fad2a8ff87af15c467a4b7f2e0e4a4822f08e61b9c1f135a81a7",
+        "key": "ffab91be5951add4cd5549507b264c30def4a8f2f1756b5587afff32f50dd0e7",
+        "operation": "replay",
+        "policy_hash": "1c4354fd83171f6a8b343f5ad75c40c99451c23f66cf98d401bba98fe4ad1443",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "c2ec64a316d75bee32bc8a950489da5dc0274adbe22d3ecec6cb446417341e15",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    },
+    {
+      "transport": "cli",
+      "command": "record",
+      "exit": 0,
+      "result": {
+        "calls": [
+          {
+            "elapsed_us": 121054333,
+            "error": null,
+            "exit_code": 0,
+            "kind": "action",
+            "ok": true,
+            "output": {
+              "days": 9,
+              "ok": true
+            },
+            "phase": "action",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"days\": 9}\n",
+            "stdout_truncated": false,
+            "tool": "apply"
+          },
+          {
+            "elapsed_us": 74648,
+            "error": null,
+            "exit_code": 0,
+            "kind": "check",
+            "ok": true,
+            "output": {
+              "observed": {
+                "days": 9
+              },
+              "ok": true
+            },
+            "phase": "check",
+            "stderr": "",
+            "stderr_truncated": false,
+            "stdout": "{\"ok\": true, \"observed\": {\"days\": 9}}\n",
+            "stdout_truncated": false,
+            "tool": "check"
+          }
+        ],
+        "elapsed_us": 121144216,
+        "engine_version": "0.3.0",
+        "id": "47baf88b14611c152b625cc183d15e8b3ef736d9021fc02fc0c0122cdb68a001",
+        "key": "8939c4ccd5573e4b56ae6131714edce7e8011b86537d45bcdb4f1f8287383187",
+        "operation": "record",
+        "policy_hash": "7ae4b6f889d5f977ab0fa64997eea7792c1cf10c9a8a1b5c1714f3b3eeb9d229",
+        "provider_calls": 0,
+        "reason": null,
+        "recipe_hash": "4d1b789702ee13b9cbe40908cf8f30994dabedc833460122147b909483e55c14",
+        "status": "succeeded",
+        "strategy": "exact-request-verified-tools-v1"
+      }
+    }
+  ],
+  "long_action_elapsed_seconds": 121.15053401900514,
+  "status": "PASS",
+  "effect_log_entries": 27
+}
