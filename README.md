@@ -18,8 +18,25 @@ Record a verified tool recipe once. Re-run the **real actions and checks** forev
 > no inference, no cached side effects. **Measured in a real n8n loop: 99% fewer tokens**
 > (45,200 → 452 over 100 iterations; 100 vs 1 model calls; both arms ran 100 real actions +
 > 100 independent checks). Experimental, deliberately narrow; not on crates.io/npm yet.
-> **Evidence:** CI green on `main`; `cargo test --locked` = 25 passed / 0 failed on a fresh
-> checkout (2026-11-21). Walkthrough: [docs/walkthrough-n8n-2026-11-21.md](docs/walkthrough-n8n-2026-11-21.md).
+> **Evidence:** CI green on `main`; `cargo test --locked` = 82 Rust tests passing on this
+> checkout (2026-12-02, `scripts/gate.sh`). Walkthrough: [docs/walkthrough-n8n-2026-11-21.md](docs/walkthrough-n8n-2026-11-21.md).
+
+## Run the gates
+
+One command, no model, no orchestrator — it is bash and it runs what CI runs:
+
+```sh
+scripts/gate.sh --fast      # fmt + clippy + cargo test      (~35 s)
+scripts/gate.sh             # everything ci.yml runs + strict TS typecheck (~1 min)
+scripts/gate.sh --parity    # only: does gate.sh still cover every ci.yml command?
+scripts/gate.sh --report    # also writes docs/verification-<date>.md
+scripts/test_gate.sh        # prove the gate can fail (self-test, ~1 min)
+```
+
+`--parity` is what keeps the list from drifting: it fails, naming the command, when
+`.github/workflows/ci.yml` runs something `gate.sh` does not. The self-test asserts
+both directions — green on an untouched checkout, red and *naming the failing step*
+when a test is broken or a CI command is uncovered.
 
 ## The problem
 
@@ -248,8 +265,9 @@ If this saves you a model bill, star it and tell me which workflow you crystalli
 
 Fresh public checkout/release, run on a clean host (pansa, 12-core Linux):
 
-- `cargo test --locked` on fresh `--depth 1` checkout: **25 passed, 0 failed** (18 unit + 7 v03_features).
+- `cargo test --locked` on a fresh `--depth 1` checkout: **82 Rust tests passing, 0 failed** (30 unit + 3 binding_budget + 2 effectiveness + 20 issue1_ops + 2 mcp_stdout + 18 replay_cli + 7 v03_features; re-measured 2026-12-02, the earlier "25 passed" figure was stale).
 - GitHub Actions CI on `main`: success (2026-11-21T11:31Z).
 - n8n measurement not re-run here (needs n8n + local model); committed report + machine-readable JSON internally consistent, limits stated.
 
 Method + full logs: portfolio audit verification log (private hub); reproduction commands in this README.
+Current local gate evidence, produced by the command above rather than copied: [`docs/verification-2026-12-02.md`](docs/verification-2026-12-02.md).

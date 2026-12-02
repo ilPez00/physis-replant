@@ -215,7 +215,12 @@ compatibility is not promised for this experimental unreleased extension.
 
 ## Verify the boundary rather than only the response
 
-Run the complete repository gates and inspect the dated verification report.
+Run the complete repository gates with one command — `scripts/gate.sh` (it runs
+exactly what `.github/workflows/ci.yml` runs, plus strict TS typecheck; `--fast`
+skips the release build) — then inspect the dated verification report
+(`--report` writes one from the run itself). `scripts/test_gate.sh` proves the
+gate can fail.
+
 The standalone `scripts/issue1_acceptance.py` runs real filesystem tool effects,
 CLI lookups/replays, checked re-recording, request approval/undo, authenticated
 HTTP with both SDKs, and MCP stdio in a new private output directory. Its optional
