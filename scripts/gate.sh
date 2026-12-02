@@ -7,8 +7,9 @@
 # drifted from ci.yml silently. No model, no orchestrator: this is bash.
 #
 # Usage:
-#   scripts/gate.sh            # everything CI runs + strict TS typecheck
+#   scripts/gate.sh            # everything CI runs + acceptance + TS typecheck
 #   scripts/gate.sh --fast     # fmt + clippy + cargo test (no release/build)
+#   scripts/gate.sh --long     # + the 121 s long-deadline proof (~3 min)
 #   scripts/gate.sh --parity   # only check this file still matches ci.yml
 #   scripts/gate.sh --report   # also write docs/verification-<date>.md
 #
@@ -18,17 +19,23 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 
 FAST=0
+LONG=0
 PARITY_ONLY=0
 REPORT=0
 for arg in "$@"; do
   case "$arg" in
     --fast) FAST=1 ;;
+    --long) LONG=1 ;;
     --parity) PARITY_ONLY=1 ;;
     --report) REPORT=1 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
     *) echo "gate: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
+
+# The 121-second proof is opt-in: it is the only step that costs real wall clock.
+LONG_FLAG=""
+[ "$LONG" = 1 ] && LONG_FLAG="--long-timeout-proof"
 
 RUST_TESTS=$(grep -c '#\[test\]' src/*.rs tests/*.rs | awk -F: '{s+=$2} END{print s}')
 
@@ -40,6 +47,7 @@ steps=(
   "release-build|cargo build --locked --release"
   "scanner|python3 -m unittest discover -s scripts -p test_scan_automation.py -v"
   "benchmark|python3 scripts/benchmark.py --binary target/release/replant"
+  'acceptance|d=$(mktemp -d /tmp/replant-acceptance.XXXXXX) && rmdir "$d" && python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$d" --host 127.0.0.1 $LONG_FLAG | grep -q "\"status\": \"PASS\""; rc=$?; [ $rc = 0 ] && echo "acceptance PASS ($d/report.json)" || { echo "acceptance FAIL: $d/report.json"; tail -20 "$d/report.json" 2>/dev/null; }; exit $rc'
   "python-sdk|cd sdk/python && python3 -m unittest -v test_client.py test_adapters.py"
   "ts-sdk|cd sdk/typescript && node --test test.mjs"
   "ts-typecheck|cd sdk/typescript && npx -y -p typescript tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler typecheck.ts"

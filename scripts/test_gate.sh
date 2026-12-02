@@ -15,7 +15,8 @@ scratch=$(mktemp -d "${TMPDIR:-/tmp}/gate-selftest.XXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 repo=$(mktemp -d "$scratch/repo.XXXXXX")
 git archive HEAD | tar -x -C "$repo" || { echo "selftest: git archive failed" >&2; exit 2; }
-cp scripts/gate.sh "$repo/scripts/gate.sh"
+# cp would drop the exec bit; the gate is invoked as ./scripts/gate.sh.
+install -m 0755 scripts/gate.sh "$repo/scripts/gate.sh"
 cd "$repo" || exit 2
 
 fail=0

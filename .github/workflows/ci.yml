@@ -22,6 +22,12 @@ jobs:
           REPLANT_BIN: ${{ github.workspace }}/target/release/replant
         run: python3 -m unittest discover -s scripts -p test_scan_automation.py -v
       - run: python3 scripts/benchmark.py --binary target/release/replant
+      - name: End-to-end acceptance (CLI, HTTP, SDKs, MCP stdio; real effects)
+        run: |
+          out="$(mktemp -u /tmp/replant-acceptance.XXXXXX)"
+          python3 scripts/issue1_acceptance.py --binary target/release/replant \
+            --out "$out" --host 127.0.0.1 | tee /tmp/acceptance.json
+          grep -q '"status": "PASS"' /tmp/acceptance.json
       - name: Python SDK and adapters
         working-directory: sdk/python
         run: python3 -m unittest -v test_client.py test_adapters.py
