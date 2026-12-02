@@ -82,7 +82,14 @@ class Live:
 
     # -- components ------------------------------------------------------
     def start_n8n(self):
+        # --user uid:gid is the load-bearing part. The image runs as uid 1000; on a
+        # dev box that happens to match the host user, so the bind mount is
+        # writable and the bug hides. On CI it does not match, n8n fails to mkdir
+        # /shared/n8n/.n8n with EACCES, never becomes healthy, and the failure
+        # looks like "slow boot". Run the container as whoever owns the volume.
         docker("run", "-d", "--name", self.name, "--network", "host",
+               "--user", f"{os.getuid()}:{os.getgid()}",
+               "-e", "HOME=/shared",
                "-v", f"{self.shared}:/shared",
                "-e", "DB_TYPE=sqlite",
                "-e", "DB_SQLITE_DATABASE=/shared/db.sqlite",
@@ -91,11 +98,25 @@ class Live:
                "-e", "N8N_SECURE_COOKIE=false",
                "-e", "N8N_LOG_LEVEL=info",
                IMAGE)
-        wait_for("n8n healthz", lambda: http_status("http://127.0.0.1:5678/healthz") == 200, 180)
+        try:
+            wait_for("n8n healthz", lambda: http_status("http://127.0.0.1:5678/healthz") == 200,
+                     int(os.environ.get("REPLANT_N8N_BOOT_TIMEOUT", "300")))
+        except RuntimeError:
+            # A boot timeout with no container state is undebuggable, and CI is
+            # exactly where the timing differs from a dev box.
+            self.report["container_state"] = docker(
+                "inspect", "-f", "{{.State.Status}} exit={{.State.ExitCode}} "
+                "err={{.State.Error}} oom={{.State.OOMKilled}}", self.name,
+                check=False).stdout.strip()
+            self.report["container_log"] = docker("logs", "--tail", "40", self.name,
+                                                  check=False).stdout[-6000:]
+            raise
 
     def n8n(self, *args, check=True):
         # The npm CLI on this host lacks the sqlite3 module, so drive the container's.
-        return docker("exec", "-i", "-u", "node", self.name, "n8n", *args, check=check)
+        # No -u: the container already runs as the host uid that owns /shared, and
+        # forcing "node" would fail to write the imported DB.
+        return docker("exec", "-i", self.name, "n8n", *args, check=check)
 
     def start_bridge(self):
         env = dict(os.environ, REPLANT_API_TOKEN=self.token)
@@ -146,7 +167,7 @@ class Live:
         flows = self.root / "flows"
         generated = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "n8n_claims_workflows.py"),
-             "--bridge", f"http://{self.host}:{self.port}", "--token", self.token,
+             "--bridge", f"http://{self.host}:{self.port}", f"--token={self.token}",
              "--out", str(flows)], capture_output=True, text=True)
         if generated.returncode != 0:
             raise RuntimeError(f"workflow generation failed: {generated.stderr.strip()}")
@@ -262,6 +283,14 @@ def main():
         print(json.dumps({"status": "failed", "reason": "docker not on PATH"}))
         return 2
     os.umask(0o077)
+    if args.out.exists():
+        # Everything this writes is disposable; re-running a gate should not fail
+        # because the last run's directory is still there.
+        if any(args.out.iterdir()):
+            print(json.dumps({"status": "failed",
+                              "reason": f"{args.out} exists and is not empty; "
+                                        "remove it or choose a new --out"}))
+            return 2
     live = Live(args.binary, args.out)
     try:
         live.run()

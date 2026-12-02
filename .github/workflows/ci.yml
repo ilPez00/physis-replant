@@ -55,4 +55,4 @@ jobs:
           python-version: "3.12"
       - run: cargo build --locked --release
       - name: Live n8n claims (record, replay, stale, blocked, re-record)
-        run: python3 scripts/n8n_live_gate.py --binary target/release/replant --out /tmp/replant-live-ci
+        run: python3 scripts/n8n_live_gate.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-live.XXXXXX)"

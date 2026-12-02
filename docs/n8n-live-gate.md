@@ -20,6 +20,7 @@ Exit 2 = the harness could not start (no docker, no binary).
 | `target/release/replant` | the bridge and CLI under test | `cargo build --locked --release` |
 | free TCP port | the bridge binds an ephemeral port on 127.0.0.1 | automatic |
 | free port 5678 on the host | n8n runs with `--network host` so its HTTP nodes can reach the bridge | `ss -ltn \| grep 5678` |
+| the container may write its mount | it runs as `--user $(id -u):$(id -g)`, not the image's uid 1000 | automatic |
 
 The image is ~1.3 GB. First run pulls it; afterwards it is cached:
 
@@ -109,6 +110,13 @@ Each one is a reason the harness exists rather than a hand-run checklist:
   explicit `succeeded` and `miss` rules.
 - **At the record node `$json` is the run receipt**, not the request body; the
   request must be read back from the webhook item.
+- **A container that cannot write its mount never becomes healthy, and says so
+  only in `docker logs`.** The image runs as uid 1000. On a dev box that usually
+  matches the host user, so the bind mount is writable and the bug is invisible;
+  on CI it does not, and n8n dies with `EACCES ... mkdir /shared/n8n/.n8n` at
+  boot, which reads as "slow start". The harness runs the container as the host
+  uid (`--user $(id -u):$(id -g)`) and records container state plus the last 40
+  log lines if the health probe ever times out.
 - **The counter fixture needs `counter` to pre-exist** and leaves a `fail`
   marker behind when a run dies mid-flight, after which every later `verify`
   reports `ok:false`.

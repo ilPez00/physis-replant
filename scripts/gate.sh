@@ -59,7 +59,7 @@ steps=(
 # --live: the same claims through a real n8n in a throwaway container. Opt-in,
 # because it needs docker and the image, and costs ~3 minutes of container boot.
 if [ "$LIVE" = 1 ]; then
-  steps+=('n8n-live|python3 scripts/n8n_live_gate.py --binary target/release/replant --out /tmp/replant-live-ci')
+  steps+=('n8n-live|python3 scripts/n8n_live_gate.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-live.XXXXXX)"')
 fi
 # clippy is not in ci.yml but README/FLEET call it part of "done"; --fast keeps
 # it because it is the 20-second gate that catches most real breakage.
