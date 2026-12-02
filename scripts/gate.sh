@@ -11,6 +11,7 @@
 #   scripts/gate.sh --fast     # fmt + clippy + cargo test (no release/build)
 #   scripts/gate.sh --long     # + the 121 s long-deadline proof (~3 min)
 #   scripts/gate.sh --live     # + live n8n claims against a docker container (~3 min)
+#   scripts/gate.sh --model    # + the live-model n8n token measurement (~2 min, needs a model API)
 #   scripts/gate.sh --parity   # only check this file still matches ci.yml
 #   scripts/gate.sh --report   # also write docs/verification-<date>.md
 #
@@ -22,6 +23,7 @@ cd "$(dirname "$0")/.." || exit 2
 FAST=0
 LONG=0
 LIVE=0
+MODEL=0
 PARITY_ONLY=0
 REPORT=0
 for arg in "$@"; do
@@ -29,9 +31,10 @@ for arg in "$@"; do
     --fast) FAST=1 ;;
     --long) LONG=1 ;;
     --live) LIVE=1 ;;
+    --model) MODEL=1 ;;
     --parity) PARITY_ONLY=1 ;;
     --report) REPORT=1 ;;
-    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) echo "gate: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -60,6 +63,13 @@ steps=(
 # because it needs docker and the image, and costs ~3 minutes of container boot.
 if [ "$LIVE" = 1 ]; then
   steps+=('n8n-live|python3 scripts/n8n_live_gate.py --binary target/release/replant --out "$(mktemp -u /tmp/replant-live.XXXXXX)"')
+fi
+# --model: the headline claim (one planner call, then replays) measured with a
+# real model inside n8n. Needs REPLANT_LLM_URL (and key, if any) plus docker; the
+# claim is about token accounting, so a fixture "planner" would prove nothing.
+if [ "$MODEL" = 1 ]; then
+  : "${REPLANT_LLM_URL:?gate --model needs REPLANT_LLM_URL, e.g. http://host:8088/v1/chat/completions}"
+  steps+=('n8n-model|python3 scripts/n8n_runtime_benchmark.py --iterations 10 --directory "$(mktemp -u /tmp/replant-model.XXXXXX)" --host 127.0.0.1 --container n8nio/n8n:latest')
 fi
 # clippy is not in ci.yml but README/FLEET call it part of "done"; --fast keeps
 # it because it is the 20-second gate that catches most real breakage.

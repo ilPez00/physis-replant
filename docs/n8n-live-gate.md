@@ -44,8 +44,59 @@ docker pull n8nio/n8n:latest
 7. Tears down: removes the container, stops both bridge processes. Runs even on
    failure, so a red run leaves no container behind.
 
-## The seven claims
+## The live-model measurement (`--model`)
 
+The claims above use a fixture planner, so they prove the replay loop and prove
+nothing about tokens. `--model` runs the headline claim with a real model:
+
+```sh
+REPLANT_LLM_URL=http://<host>:8088/v1/chat/completions \
+REPLANT_LLM_MODEL=<model> REPLANT_LLM_MAX_TOKENS=900 \
+scripts/gate.sh --model
+```
+
+It executes `scripts/n8n_runtime_benchmark.py --iterations 10` against two
+workflows, baseline and replant, both starting cold, and asserts:
+
+- baseline: 10 LLM calls, 10 actions, 10 checks, every operation `record`;
+- replant: **1** LLM call, 10 actions, 10 checks, operations `record` + 9 `replay`;
+- both arms move the real counter by 10 and every check passes;
+- every model response carries `usage` with positive integers.
+
+Measured on pansa 2026-12-02 with `gemma4-e2b-heretic-Q4_K_M` (omo's GPU):
+
+| iterations | baseline | replant | tokens saved |
+|---:|---|---|---:|
+| 3 | 3 calls, 1356 tok | 1 call, 452 tok | 66.7% |
+| 10 | 10 calls, 4520 tok | 1 call, 452 tok | **90.0%** |
+
+Receipt: [`evidence/n8n-live-model-2026-12-02.json`](evidence/n8n-live-model-2026-12-02.json).
+The 10-iteration row reproduces the number already claimed in the README
+(4,520 → 452), on current `main` content, so the table is not stale.
+
+Two reasons it is opt-in and not in CI: it needs a model endpoint (no key or a
+dead endpoint fails the gate for reasons unrelated to the repo), and 10 real
+inference calls cost wall clock and possibly money. Pair it with `--live` when
+reporting a release.
+
+### Why it needs `--container` on this host
+
+The host `npx n8n` (2.50.5) never built its `sqlite3` native bindings:
+
+```
+$ node -e "require('sqlite3')"
+Error: Could not locate the bindings file.
+```
+
+so every `n8n` command that touches sqlite (import, execute, list) retries the
+initial database connection and hangs — measured at 7 min before failing. The
+benchmark passes `--container n8nio/n8n:latest`, which runs the CLI in the image
+where the bindings exist. That container must have **no n8n server** in it:
+`n8n execute` starts its own task broker on port 5679 and dies with "port 5679 is
+already in use" if a server holds it, which is why the harness starts the
+container with `--entrypoint tail -f /dev/null` (`exec rc 137` was this).
+
+## The seven claims
 | claim | what is actually asserted |
 |---|---|
 | one planner call, four replays, five real actions | operations are exactly `record, replay×4`, counter moves +5, `provider_calls: 0` |

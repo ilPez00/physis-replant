@@ -109,12 +109,46 @@ def main():
     parser.add_argument("--iterations", type=int, default=100)
     parser.add_argument("--directory", type=pathlib.Path, required=True)
     parser.add_argument("--host", required=True, help="One private interface IP reachable by n8n; never 0.0.0.0")
+    parser.add_argument("--container", metavar="IMAGE",
+                        help="run n8n from this image in a throwaway container instead of the "
+                             "host CLI. Needed on this host: the npm n8n has no built sqlite3 "
+                             "bindings ('Could not locate the bindings file') and every sqlite "
+                             "command hangs. The container gets --network host and mounts the "
+                             "output directory at the same path, so bridge URLs work unchanged.")
     args = parser.parse_args()
     if args.iterations < 1:
         parser.error("iterations must be positive")
     os.umask(0o077)
     directory = args.directory.resolve()
     directory.mkdir(parents=True, exist_ok=False)
+
+    container = None
+    n8n_env = {}
+    if args.container:
+        container = "replant-model-" + secrets.token_hex(4)
+        n8n_env = {"REPLANT_BENCH_TOKEN": None,  # filled once the token exists
+                   "N8N_USER_FOLDER": str(directory / "n8n"),
+                   "DB_TYPE": "sqlite",
+                   "DB_SQLITE_DATABASE": str(directory / "n8n.sqlite"),
+                   "EXECUTIONS_MODE": "regular",
+                   "N8N_ENCRYPTION_KEY": secrets.token_hex(32),
+                   "N8N_DIAGNOSTICS_ENABLED": "false",
+                   "N8N_VERSION_NOTIFICATIONS_ENABLED": "false",
+                   "N8N_TEMPLATES_ENABLED": "false",
+                   "N8N_COMMUNITY_PACKAGES_ENABLED": "false",
+                   "N8N_BLOCK_ENV_ACCESS_IN_NODE": "false",
+                   "N8N_LOG_LEVEL": "info"}
+
+    def n8n_cli(*argv, **kwargs):
+        # One definition so host and container differ only in the prefix.
+        if container:
+            flags = []
+            for key, value in n8n_env.items():
+                flags += ["-e", f"{key}={value}"]
+            return subprocess.run(["docker", "exec", "-i", *flags, container, "n8n", *argv],
+                                  **{k: v for k, v in kwargs.items() if k != "env"})
+        return subprocess.run(["n8n", *argv], **kwargs)
+
     host, port = args.host, free_port(args.host)
     bridge = f"http://{host}:{port}"
     env = dict(os.environ, REPLANT_API_TOKEN=secrets.token_urlsafe(32))
@@ -127,6 +161,24 @@ def main():
                N8N_RUNNERS_AUTH_TOKEN=secrets.token_urlsafe(32),
                N8N_RUNNERS_BROKER_PORT=str(free_port(host)), N8N_LISTEN_ADDRESS=host,
                N8N_BLOCK_ENV_ACCESS_IN_NODE="false", N8N_LOG_LEVEL="info")
+    if container:
+        n8n_env["REPLANT_BENCH_TOKEN"] = env["REPLANT_BENCH_TOKEN"]
+        # --entrypoint tail, so no n8n server runs in the container: `n8n execute`
+        # starts its own task broker on 5679 and collides with a server ("port
+        # 5679 is already in use"). This benchmark only needs the CLI.
+        # --user uid:gid so the container may write the bind mount (the image's
+        # uid 1000 only matches the host user by accident).
+        # Mounted at the *same* path, not /shared: the config carries absolute
+        # paths (DB file, workflow JSON, N8N_USER_FOLDER) that n8n resolves inside
+        # the container, so a different mount point makes every one of them wrong.
+        subprocess.run(["docker", "run", "-d", "--name", container, "--network", "host",
+                        "--user", f"{os.getuid()}:{os.getgid()}", "--entrypoint", "tail",
+                        "-v", f"{directory}:{directory}"]
+                       + [item for key, value in n8n_env.items() for item in ("-e", f"{key}={value}")]
+                       + [args.container, "-f", "/dev/null"],
+                       check=True, capture_output=True, text=True)
+        time.sleep(2)
+
     tools = {}
     for name, kind in [("increment", "action"), ("verify", "check")]:
         tools[name] = {"kind": kind, "program": "/usr/bin/python3",
@@ -154,15 +206,15 @@ def main():
             path = directory / f"{kind}.json"
             path.write_text(json.dumps(flow, indent=2))
             with (directory / f"{kind}-import.log").open("w") as log:
-                subprocess.run(["n8n", "import:workflow", "--input", str(path)], env=env, stdout=log,
-                               stderr=subprocess.STDOUT, timeout=120, check=True)
+                n8n_cli("import:workflow", "--input", str(path), env=env, stdout=log,
+                        stderr=subprocess.STDOUT, timeout=240, check=True)
             counter = directory / "counter"
             before = int(counter.read_text()) if counter.exists() else 0
             started = time.perf_counter()
             output = directory / f"{kind}-execution.log"
             with output.open("w") as log:
-                subprocess.run(["n8n", "execute", "--id", flow["id"], "--rawOutput"], env=env,
-                               stdout=log, stderr=subprocess.STDOUT, timeout=1000, check=True)
+                n8n_cli("execute", "--id", flow["id"], "--rawOutput", env=env,
+                        stdout=log, stderr=subprocess.STDOUT, timeout=1000, check=True)
             elapsed = time.perf_counter() - started
             result = execution_result(output.read_text())
             assert not result["data"]["resultData"].get("error"), "n8n execution failed; inspect private log"
@@ -199,6 +251,9 @@ def main():
     finally:
         process.terminate()
         process.wait(timeout=10)
+        if container:
+            subprocess.run(["docker", "rm", "-f", container], check=False,
+                           capture_output=True, text=True)
         (directory / "report.json").write_text(json.dumps(report, indent=2))
 
 

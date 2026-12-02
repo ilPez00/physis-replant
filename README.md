@@ -30,6 +30,7 @@ scripts/gate.sh --fast      # fmt + clippy + cargo test      (~35 s)
 scripts/gate.sh             # everything ci.yml runs + strict TS typecheck (~1 min)
 scripts/gate.sh --live      # + live n8n claims in a docker container (~2 min)
 scripts/gate.sh --long      # + the 121 s long-deadline proof (~3 min)
+scripts/gate.sh --model    # + live-model n8n token measurement (~4 min, needs a model API)
 scripts/gate.sh --parity    # only: does gate.sh still cover every ci.yml command?
 scripts/gate.sh --report    # also writes docs/verification-<date>.md
 scripts/test_gate.sh        # prove the gate can fail (self-test, ~1 min)
