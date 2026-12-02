@@ -7,6 +7,7 @@ a command, not written by hand; the command is named in the file or below it.
 |---|---|---|
 | [`long-deadline-2026-12-02.json`](long-deadline-2026-12-02.json) | `scripts/issue1_acceptance.py --long-timeout-proof` (also `scripts/gate.sh --long`) | one real action ran **121.15 s**, past the former 120 s cap, and its independent check passed. 9 checks green. |
 | [`n8n-live-2026-12-02.json`](n8n-live-2026-12-02.json) | n8n 3.4.1 container webhook → `replant serve` bridge → real counter tool | **1 `record` + 4 `replay`, counter 0→5.** Replay re-executed the action and the check; no cached side effect. Model-free path: no LLM planner inside n8n. |
+| [`n8n-claims-test-2026-12-02.json`](n8n-claims-test-2026-12-02.json) | `scripts/n8n_claims_test.py` against the deployed `replant-bridge` unit | all **7 claims pass** through real n8n webhooks: record-then-4-replays, survives bridge restart, changed context/input miss, implementation drift invalidates and restore replays, failed check blocks then explicit re-record recovers, stats measured (120 records / 136 replays). |
 | [`../verification-2026-12-02.md`](../verification-2026-12-02.md) | `scripts/gate.sh --report` | 10 steps PASS, 38 s, at a named commit. |
 
 ## How to reproduce
@@ -24,20 +25,31 @@ docker run -d --name n8n-live --network host \
   -e N8N_USER_FOLDER=/shared/n8n -v /tmp/n8n-shared:/shared n8nio/n8n:latest
 
 # host `n8n` npm install is missing the sqlite3 module, so drive the container's CLI:
-docker exec -i -u node n8n-live n8n import:workflow --input=/shared/flow.json
+python3 scripts/n8n_claims_workflows.py \
+  --bridge http://172.17.0.1:8798 --token "$(cat ~/.replant-n8n/token)" --out /tmp/flows
+docker exec -i -u node n8n-live n8n import:workflow --separate --input=/shared
+docker exec -i -u node n8n-live n8n publish:workflow --id=<id>   # per workflow
+docker restart n8n-live   # publish only takes effect on restart
 
-replant serve --bind 127.0.0.1:8799 --store /tmp/n8nclaims/state \
-  --tools /tmp/n8nclaims/tools.json --token-file /tmp/n8nclaims/token
+# the deployed bridge the claims test restarts:
+systemctl --user restart replant-bridge    # binds 172.17.0.1:8798
 
-curl -X POST http://127.0.0.1:5678/webhook/replant-claims \
-  -H 'Content-Type: application/json' \
-  -d '{"prompt":"increment in n8n","input":{"amount":1},"context":{"workflow":"claims-live"}}'
+REPLANT_BIN=~/dev/physis-replant/target/release/replant \
+  python3 scripts/n8n_claims_test.py
 ```
 
-Two gotchas that cost time and are not documented upstream:
+`scripts/n8n_claims_workflows.py` generates the three workflows the claims test
+drives. They were previously built by hand in the n8n editor and never
+committed, so "run the claims test" started with clicking.
+
+Three gotchas that cost real time and are not documented upstream:
 
 - the host `n8n` CLI (2.50.5) retries `DB_TYPE=sqlite` forever because the npm
   install lacks `sqlite3`; the container's own CLI works.
 - n8n 3.x will not register a production webhook for an imported workflow until
-  the node has a `webhookId` **and** the workflow has been published
-  (`n8n publish:workflow`). An `active` row in the DB is not enough.
+  the node has a `webhookId` **and** the workflow has been published, then the
+  process restarted. An `active` row in the DB is not enough, and stale
+  `webhook_entity` rows from deleted workflows silently block publishing with
+  "There is a conflict with one of the webhooks".
+- a leftover `~/.replant-n8n/counter/fail` marker makes every later `verify`
+  report `ok:false`; the counter fixture never deletes it.
