@@ -8,16 +8,23 @@ a command, not written by hand; the command is named in the file or below it.
 | [`long-deadline-2026-12-02.json`](long-deadline-2026-12-02.json) | `scripts/issue1_acceptance.py --long-timeout-proof` (also `scripts/gate.sh --long`) | one real action ran **121.15 s**, past the former 120 s cap, and its independent check passed. 9 checks green. |
 | [`n8n-live-2026-12-02.json`](n8n-live-2026-12-02.json) | n8n 3.4.1 container webhook → `replant serve` bridge → real counter tool | **1 `record` + 4 `replay`, counter 0→5.** Replay re-executed the action and the check; no cached side effect. Model-free path: no LLM planner inside n8n. |
 | [`n8n-claims-test-2026-12-02.json`](n8n-claims-test-2026-12-02.json) | `scripts/n8n_claims_test.py` against the deployed `replant-bridge` unit | all **7 claims pass** through real n8n webhooks: record-then-4-replays, survives bridge restart, changed context/input miss, implementation drift invalidates and restore replays, failed check blocks then explicit re-record recovers, stats measured (120 records / 136 replays). |
+| [`n8n-live-gate-2026-12-02.json`](n8n-live-gate-2026-12-02.json) | `scripts/gate.sh --live` / `scripts/n8n_live_gate.py`, isolated container | the same **7 claims** from a throwaway container + ephemeral bridge, no shared state touched, container removed afterwards. This is the repeatable form: one command, and CI runs it as a separate `live` job. |
 | [`../verification-2026-12-02.md`](../verification-2026-12-02.md) | `scripts/gate.sh --report` | 10 steps PASS, 38 s, at a named commit. |
 
 ## How to reproduce
 
 ```sh
 scripts/gate.sh              # includes the acceptance suite (1 s)
+scripts/gate.sh --live       # + the 7 n8n claims in a throwaway container
 scripts/gate.sh --long       # + the 121 s long-deadline proof
 ```
 
-The n8n run needs a container and is not part of the gate. What it did:
+Requirements and traps for the live run: [`../n8n-live-gate.md`](../n8n-live-gate.md).
+
+The n8n runs are not in the default gate because they need docker and cost a
+container boot; `--live` covers the isolated path, and CI runs the same command
+as a separate `live` job. The table below describes the earlier by-hand run
+against the deployed bridge, kept because it is the one that leaves state behind.
 
 ```sh
 docker run -d --name n8n-live --network host \

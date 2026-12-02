@@ -1,0 +1,53 @@
+{
+  "n8n_image": "n8nio/n8n:latest",
+  "container": "replant-live-f74e54ca",
+  "status": "passed",
+  "binary": "/mnt/pool/home-archive/physis-replant-gates/target/release/replant",
+  "bridge_port": 22137,
+  "claims": [
+    {
+      "claim": "one planner call, four replays, five real actions",
+      "operations": [
+        "record",
+        "replay",
+        "replay",
+        "replay",
+        "replay"
+      ],
+      "counter_delta": 5
+    },
+    {
+      "claim": "recipe survives bridge restart",
+      "operation": "replay"
+    },
+    {
+      "claim": "changed context misses",
+      "status": "miss"
+    },
+    {
+      "claim": "changed input misses",
+      "status": "miss"
+    },
+    {
+      "claim": "implementation drift goes stale without executing, restore replays",
+      "drift": "stale",
+      "restored": "replay"
+    },
+    {
+      "claim": "failed check blocks; explicit re-record recovers",
+      "failed": "failed",
+      "next": "blocked",
+      "re_record": "record",
+      "replay": "replay"
+    },
+    {
+      "claim": "stats are measured",
+      "verified_records": 2,
+      "verified_replays": 7,
+      "failures": 1,
+      "blocked": 2,
+      "pending": 0
+    }
+  ],
+  "teardown": "container removed, bridge stopped"
+}
