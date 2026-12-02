@@ -105,7 +105,13 @@ def workflow(kind, bridge, token):
             connections["Replant Record"] = {"main": [[{"node": "Done", "type": "main", "index": 0}]]}
         else:
             connections["Replant Record"] = {"main": [[{"node": "Done", "type": "main", "index": 0}]]}
-    return {"name": "replant-claims-" + kind, "nodes": nodes, "connections": connections,
+    # Deterministic id: a retried import updates the same workflow rather than
+    # adding a duplicate. Duplicates matter because two workflows owning one
+    # webhook path block publishing, and the import can be retried when the CLI
+    # races the running server on the shared sqlite file.
+    identifier = uuid.uuid5(uuid.NAMESPACE_URL, "replant-claims-" + kind).hex
+    return {"id": identifier, "name": "replant-claims-" + kind,
+            "nodes": nodes, "connections": connections,
             "active": False, "settings": {"executionOrder": "v1"}}
 
 

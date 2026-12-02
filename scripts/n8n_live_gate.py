@@ -116,7 +116,24 @@ class Live:
         # The npm CLI on this host lacks the sqlite3 module, so drive the container's.
         # No -u: the container already runs as the host uid that owns /shared, and
         # forcing "node" would fail to write the imported DB.
-        return docker("exec", "-i", self.name, "n8n", *args, check=check)
+        #
+        # Retry once: the CLI and the n8n server share one sqlite file, so an
+        # import that lands while the server is writing fails intermittently
+        # ("database is locked"), which is a race, not a broken workflow.
+        last = None
+        for attempt in range(3):
+            result = docker("exec", "-i", self.name, "n8n", *args, check=False)
+            if result.returncode == 0:
+                return result
+            last = result
+            if attempt < 2:
+                time.sleep(2 + attempt * 3)
+        if check:
+            raise RuntimeError(
+                f"n8n {args[0]} failed after 3 attempts:\n"
+                f"stdout: {last.stdout.strip()[-1500:]}\n"
+                f"stderr: {last.stderr.strip()[-1500:]}")
+        return last
 
     def start_bridge(self):
         env = dict(os.environ, REPLANT_API_TOKEN=self.token)
