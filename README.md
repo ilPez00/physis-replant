@@ -18,8 +18,36 @@ Record a verified tool recipe once. Re-run the **real actions and checks** forev
 > no inference, no cached side effects. **Measured in a real n8n loop: 99% fewer tokens**
 > (45,200 → 452 over 100 iterations; 100 vs 1 model calls; both arms ran 100 real actions +
 > 100 independent checks). Experimental, deliberately narrow; not on crates.io/npm yet.
-> **Evidence:** CI green on `main`; `cargo test --locked` = 25 passed / 0 failed on a fresh
-> checkout (2026-11-21). Walkthrough: [docs/walkthrough-n8n-2026-11-21.md](docs/walkthrough-n8n-2026-11-21.md).
+> **Evidence:** CI green on `main`; `cargo test --locked` = 82 Rust tests passing on this
+> checkout (2026-12-02, `scripts/gate.sh`). Walkthrough: [docs/walkthrough-n8n-2026-11-21.md](docs/walkthrough-n8n-2026-11-21.md).
+
+## Run the gates
+
+One command, no model, no orchestrator — it is bash and it runs what CI runs:
+
+```sh
+scripts/gate.sh --fast      # fmt + clippy + cargo test      (~35 s)
+scripts/gate.sh             # everything ci.yml runs + strict TS typecheck (~1 min)
+scripts/gate.sh --live      # + live n8n claims in a docker container (~2 min)
+scripts/gate.sh --long      # + the 121 s long-deadline proof (~3 min)
+scripts/gate.sh --model    # + live-model n8n token measurement (~4 min, needs a model API)
+scripts/gate.sh --parity    # only: does gate.sh still cover every ci.yml command?
+scripts/gate.sh --report    # also writes docs/verification-<date>.md
+scripts/test_gate.sh        # prove the gate can fail (self-test, ~1 min)
+```
+
+`--parity` is what keeps the list from drifting: it fails, naming the command, when
+`.github/workflows/ci.yml` runs something `gate.sh` does not — including
+block-style `run: |` steps, which is how the lists drifted before. The self-test
+asserts both directions — green on an untouched checkout, red and *naming the
+failing step* when a test is broken or a CI command is uncovered.
+
+The gate includes `scripts/issue1_acceptance.py` (real CLI/HTTP/SDK/MCP effects,
+1 s). `--live` runs the seven n8n claims against a real n8n in a throwaway
+container; what that needs and what it asserts is in
+[`docs/n8n-live-gate.md`](docs/n8n-live-gate.md). `--long` adds the 121-second
+long-deadline proof. Receipts for all of these are in
+[`docs/evidence/`](docs/evidence/README.md).
 
 ## The problem
 
@@ -110,7 +138,8 @@ See [potential collaborators and public contact routes](docs/prospects-2026-11-0
 
 ## Measured inside a real n8n loop
 
-**n8n 2.46.5**, Loop Over Items (batch size 1), local
+**n8n 2.46.5** originally; **re-measured on n8n 3.4.1 on 2026-12-02** and
+reproduced exactly (see the 10-row below). Loop Over Items (batch size 1), local
 `gemma4-e2b-heretic-Q4_K_M`. The **HTTP Request model node runs inside n8n**.
 Python only imports/starts the workflows and checks their results; it does not
 call the model in this test. Both arms start without a matching recipe.
@@ -141,6 +170,10 @@ the LLM entirely; Replant addresses recipes initially supplied by an agent.
 
 Reproduce with [`scripts/n8n_runtime_benchmark.py`](scripts/n8n_runtime_benchmark.py)
 and the [n8n instructions](examples/n8n/README.md#actual-n8n-loop-with-a-live-model).
+On a host whose npm n8n has no `sqlite3` bindings (this one), add
+`--container n8nio/n8n:latest`; `scripts/gate.sh --model` does that for you and
+asserts the numbers above. Requirements and traps:
+[`docs/n8n-live-gate.md`](docs/n8n-live-gate.md).
 See the [runtime report](docs/n8n-runtime-2026-11-05.md) and
 [machine-readable results](docs/n8n-runtime-2026-11-05.json).
 
@@ -221,7 +254,37 @@ record.
 3. ~~SDKs + framework adapters~~ — shipped as thin, tested clients/shims.
 4. ~~Near-match review queue~~ — shipped with token similarity; embeddings are not used.
 5. ~~Compensation/undo recipes~~ — shipped, operator-declared.
-6. **Signed receipts + team policy sync** — the planned commercial layer.
+6. ~~Reproducible verification~~ — `scripts/gate.sh` (one command, parity-checked
+   against CI), a `live` CI job for the seven n8n claims, and a `--model` run that
+   re-measures the token claim. Shipped unreleased 2026-12-02.
+7. **Signed receipts + team policy sync** — the planned commercial layer.
+
+### Next, in the order the evidence argues for
+
+Each of these is a known gap with a reason, not a wish:
+
+1. **Publish to crates.io and npm.** The README says "not yet published"; the n8n
+   node is `0.1.0` and the SDKs are `0.3.0` with no registry presence. The gates
+   now make this a cheap, checkable step rather than a leap.
+2. **Per-recipe dependency fingerprints.** Today one registry file change
+   invalidates every recipe using that registry (documented in
+   `docs/ops-recipes.md` §3). The workaround — separate registries and stores — is
+   operator burden, and the caveat is the most likely "why did my replay stop
+   hitting" question a user will ask.
+3. **A live-model run in CI, nightly.** `--model` is opt-in because it needs an
+   endpoint. Budget lines and an endpoint secret would make the 90% number a
+   regression test instead of a receipt that ages.
+4. **Embeddings for near-match review.** Token similarity ships and is honest
+   about its limit; embeddings would cover paraphrase. Nothing measured yet — this
+   is a hypothesis, and per the project's own rule it needs a construction-matched
+   control before it is called an improvement.
+5. **Signed receipts + team policy sync** — the commercial layer, unchanged.
+
+Not on the roadmap, and the reason: request *caching* of tool results (it would
+break the side-effect contract), a web UI (the MCP and HTTP surfaces are the
+integration points), and anything that infers a recipe without executing it
+(the independent check is the product).
+
 
 ## License
 
@@ -233,23 +296,39 @@ in this repository. That is the open-core split.
 
 ## Status
 
-v0.3.0, experimental, with the ops extensions above unreleased. See
-[`docs/verification-2026-11-12.md`](docs/verification-2026-11-12.md) for current
-gate counts and limits. Covered on Linux: real CLI/subprocess effects, restart persistence, concurrent writers,
-corruption, timeouts, near-match approval/rejection, compensation, MCP stdio, and
-a live n8n 2.46 record→replay loop. Not yet published to crates.io or npm.
+v0.3.0, experimental, with the ops extensions above unreleased. Verification is
+one command: `scripts/gate.sh`, which runs what CI runs and fails when the two
+lists disagree. Current gate evidence is emitted by that command rather than
+copied into prose: [`docs/verification-2026-12-02.md`](docs/verification-2026-12-02.md);
+the claim receipts are in [`docs/evidence/`](docs/evidence/README.md), and the
+live n8n requirements and traps in [`docs/n8n-live-gate.md`](docs/n8n-live-gate.md).
+
+Covered on Linux: real CLI/subprocess effects, restart persistence, concurrent
+writers, corruption, timeouts, near-match approval/rejection, compensation, MCP
+stdio, and a live record→replay loop in n8n 3.4.1 (containerised, seven claims,
+in CI). Not yet published to crates.io or npm.
 
 If this saves you a model bill, star it and tell me which workflow you crystallized. If it breaks, open an issue with the receipt JSON — the journal is designed to make that debuggable.
 
 
 
 
-## Verified 2026-11-21
+## Verified 2026-12-02
 
-Fresh public checkout/release, run on a clean host (pansa, 12-core Linux):
+Re-measured on current content rather than carried forward:
 
-- `cargo test --locked` on fresh `--depth 1` checkout: **25 passed, 0 failed** (18 unit + 7 v03_features).
+- `cargo test --locked`: **82 Rust tests passing, 0 failed** (30 unit + 3 binding_budget + 2 effectiveness + 20 issue1_ops + 2 mcp_stdout + 18 replay_cli + 7 v03_features). The earlier "25 passed" figure in this README was stale.
+- `scripts/gate.sh`: 10 steps PASS; CI green on the same commit, including the `live` job.
+- **The n8n loop and the token claim were re-run**, which the previous version of this section said had not happened:
+  - seven claims through a real n8n 3.4.1 in a throwaway container — record, replay×4, survives bridge restart, changed context/input miss, drift goes stale without executing, failed check blocks then re-record recovers, stats measured;
+  - live model, 10 iterations: **10 calls / 4,520 tokens → 1 call / 452 tokens (90.0%)**, both arms 10 real actions and 10 passing independent checks. This reproduces the table above exactly.
+- One real action ran **121.15 s** under the long-deadline proof, past the former 120 s cap.
+
+Receipts: [`docs/evidence/`](docs/evidence/README.md). Reproduce with
+`scripts/gate.sh` (and `--live` / `--long` / `--model`).
+
+### Earlier: 2026-11-21
+
+- `cargo test --locked` on a fresh `--depth 1` checkout: 25 tests then; superseded by the 82 above.
 - GitHub Actions CI on `main`: success (2026-11-21T11:31Z).
-- n8n measurement not re-run here (needs n8n + local model); committed report + machine-readable JSON internally consistent, limits stated.
-
-Method + full logs: portfolio audit verification log (private hub); reproduction commands in this README.
+- n8n measurement was not re-run on that date (needs n8n + a model); it has been re-run since — see 2026-12-02.

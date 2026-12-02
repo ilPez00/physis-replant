@@ -20,6 +20,31 @@
 - Rust callers constructing public structs must supply the new fields (see
   `docs/ops-recipes.md`); legacy registry/recipe JSON remains supported.
 
+### Verification
+- `scripts/gate.sh` runs exactly what CI runs, in one command, and `--parity`
+  fails when `ci.yml` grows a step it does not cover. `scripts/test_gate.sh`
+  proves the gate can fail. Why, and why one-directionally:
+  `docs/superpowers/specs/2026-12-02-dev-gates-design.md`.
+- The end-to-end acceptance suite (real CLI, HTTP, both SDKs, MCP stdio) is now a
+  gate step and a CI step; it previously ran only by hand.
+- `scripts/n8n_live_gate.py` runs the seven n8n claims against a throwaway
+  container and bridge, and CI has a `live` job running the same command.
+  `scripts/n8n_claims_workflows.py` generates the three workflows the claims
+  test drives, which were previously built in the editor and never committed.
+- `scripts/n8n_runtime_benchmark.py --container` measures the token claim with a
+  real model. The host npm n8n has no built `sqlite3` bindings, so every sqlite
+  command hangs; this was why the benchmark had gone unrun.
+- Measured 2026-12-02: 10 iterations, 10 calls / 4,520 tokens → **1 call / 452
+  tokens (90.0%)**, both arms 10 real actions and 10 passing checks. Receipt:
+  `docs/evidence/n8n-live-model-2026-12-02.json`. One real action ran 121.15 s
+  under the 121 s deadline proof (`docs/evidence/long-deadline-2026-12-02.json`).
+
+### Docs
+- `docs/n8n-live-gate.md`: requirements, the seven claims, env vars, and every
+  n8n trap that cost time. `docs/evidence/`: index naming the command behind each
+  receipt, and saying so when a file was assembled by hand.
+
+
 ### Fixed
 - Input-binding preflight budgets JSON bytes incrementally, before copying
   selected values, and rejects excessive call counts before expansion. Repeated

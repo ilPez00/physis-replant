@@ -22,12 +22,33 @@ jobs:
           REPLANT_BIN: ${{ github.workspace }}/target/release/replant
         run: python3 -m unittest discover -s scripts -p test_scan_automation.py -v
       - run: python3 scripts/benchmark.py --binary target/release/replant
+      - name: End-to-end acceptance (CLI, HTTP, SDKs, MCP stdio; real effects)
+        # Same text as scripts/gate.sh's acceptance step; --parity compares them.
+        run: 'd=$(mktemp -u /tmp/replant-acceptance.XXXXXX) && python3 scripts/issue1_acceptance.py --binary target/release/replant --out "$d" --host 127.0.0.1 $LONG_FLAG > /tmp/acceptance.json 2>&1; rc=$?; tail -3 /tmp/acceptance.json; [ $rc = 0 ] && rm -rf "$d"; exit $rc'
       - name: Python SDK and adapters
         working-directory: sdk/python
         run: python3 -m unittest -v test_client.py test_adapters.py
       - name: TypeScript SDK
         working-directory: sdk/typescript
         run: node --test test.mjs
+      - name: TypeScript SDK strict typecheck
+        working-directory: sdk/typescript
+        run: npx -y -p typescript tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler typecheck.ts
       - name: n8n community node
         working-directory: n8n-nodes-replant
         run: node --test test/node.test.js
+  live:
+    runs-on: ubuntu-latest
+    # The claims contract against a real n8n in a throwaway container: real
+    # webhooks, real replays, a real bridge restart. Separate job so a container
+    # boot does not slow the unit gate, but still blocking — a live claim that can
+    # fail silently is not a claim.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: cargo build --locked --release
+      - name: Live n8n claims (record, replay, stale, blocked, re-record)
+        run: 'd=$(mktemp -u /tmp/replant-live.XXXXXX); python3 scripts/n8n_live_gate.py --binary target/release/replant --out "$d"; rc=$?; [ $rc = 0 ] && rm -rf "$d"; exit $rc'

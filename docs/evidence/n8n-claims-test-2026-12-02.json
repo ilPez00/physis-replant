@@ -1,0 +1,48 @@
+{
+  "status": "passed",
+  "results": [
+    {
+      "claim": "one planner call, four replays, five real actions",
+      "operations": [
+        "record",
+        "replay",
+        "replay",
+        "replay",
+        "replay"
+      ],
+      "counter_delta": 5
+    },
+    {
+      "claim": "recipe survives bridge restart",
+      "operation": "replay"
+    },
+    {
+      "claim": "changed context misses",
+      "status": "miss"
+    },
+    {
+      "claim": "changed input misses",
+      "status": "miss"
+    },
+    {
+      "claim": "implementation drift invalidates, restore replays",
+      "drift": "miss",
+      "restored": "replay"
+    },
+    {
+      "claim": "failed check blocks; explicit re-record recovers",
+      "failed": "failed",
+      "next": "blocked",
+      "re_record": "record",
+      "replay": "replay"
+    },
+    {
+      "claim": "stats are measured",
+      "verified_records": 122,
+      "verified_replays": 143,
+      "failures": 9,
+      "blocked": 8,
+      "pending": 0
+    }
+  ]
+}

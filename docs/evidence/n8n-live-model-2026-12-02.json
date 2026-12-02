@@ -1,0 +1,112 @@
+{
+  "scope": "actual n8n CLI workflow, Loop Over Items and HTTP Request model node",
+  "model": "gemma4-e2b-heretic-Q4_K_M",
+  "iterations": 10,
+  "status": "passed",
+  "baseline": {
+    "llm_calls": 10,
+    "usages": [
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      },
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      }
+    ],
+    "operations": [
+      "record",
+      "record",
+      "record",
+      "record",
+      "record",
+      "record",
+      "record",
+      "record",
+      "record",
+      "record"
+    ],
+    "tokens": {
+      "prompt_tokens": 750,
+      "completion_tokens": 3770,
+      "total_tokens": 4520
+    },
+    "actions": 10,
+    "checks": 10,
+    "elapsed_s": 39.849
+  },
+  "replant": {
+    "llm_calls": 1,
+    "usages": [
+      {
+        "prompt_tokens": 75,
+        "completion_tokens": 377,
+        "total_tokens": 452
+      }
+    ],
+    "operations": [
+      "record",
+      "replay",
+      "replay",
+      "replay",
+      "replay",
+      "replay",
+      "replay",
+      "replay",
+      "replay",
+      "replay"
+    ],
+    "tokens": {
+      "prompt_tokens": 75,
+      "completion_tokens": 377,
+      "total_tokens": 452
+    },
+    "actions": 10,
+    "checks": 10,
+    "elapsed_s": 7.883
+  },
+  "token_reduction_percent": 90.0
+}

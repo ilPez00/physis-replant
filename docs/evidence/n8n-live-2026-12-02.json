@@ -1,0 +1,50 @@
+{
+  "scope": "real n8n 3.4.1 container webhook -> real replant serve bridge -> real counter tool; HTTP Request nodes inside n8n",
+  "workflow": "examples/n8n/replant-verified-counter.json instantiated as replant-claims-live",
+  "date": "2026-12-02",
+  "host": "pansa",
+  "bridge": "127.0.0.1:8799 (host), n8n running --network host so its HTTP nodes reach it",
+  "note": "the model-free path only: no LLM planner inside n8n. Proves the n8n->bridge->tool loop and that replay re-executes the action, not a cached response.",
+  "calls": [
+    {
+      "call": 1,
+      "status": "succeeded",
+      "operation": "record",
+      "provider_calls": 0,
+      "counter": 1,
+      "engine": "0.3.0"
+    },
+    {
+      "call": 2,
+      "status": "succeeded",
+      "operation": "replay",
+      "provider_calls": 0,
+      "counter": 2,
+      "engine": "0.3.0"
+    },
+    {
+      "call": 3,
+      "status": "succeeded",
+      "operation": "replay",
+      "provider_calls": 0,
+      "counter": 3,
+      "engine": "0.3.0"
+    },
+    {
+      "call": 4,
+      "status": "succeeded",
+      "operation": "replay",
+      "provider_calls": 0,
+      "counter": 4,
+      "engine": "0.3.0"
+    },
+    {
+      "call": 5,
+      "status": "succeeded",
+      "operation": "replay",
+      "provider_calls": 0,
+      "counter": 5,
+      "engine": "0.3.0"
+    }
+  ]
+}
