@@ -14,9 +14,14 @@ pub fn state_digest(state: &State) -> String {
 
 /// Wall-clock millis since UNIX_EPOCH, as a string label.
 pub fn now() -> String {
+    now_millis().to_string()
+}
+
+/// Wall-clock millis since UNIX_EPOCH, as a number for receipt timestamps.
+pub fn now_millis() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis().to_string())
+        .map(|d| d.as_millis() as u64)
         .unwrap_or_default()
 }
 
