@@ -3,6 +3,15 @@
 ## Unreleased
 
 ### Added
+- Long-lived servers (`mcp`, `serve`) re-read the tool registry when the file
+  changes: an operator edit lands on the next message, no restart needed. A file
+  that no longer validates keeps the last valid registry in service and the
+  failure is reported in `registry_error` on the call, plus `stats.registry`
+  (`path`, `tools`, `policy_hash`, `rejected_file`). (issue #5)
+- Receipts carry `at` (millis since UNIX_EPOCH) and `stats` carries
+  `last_stale_at`, so a cumulative `stale` counter can be dated instead of
+  guessed. Receipts written before this change stay valid; their timestamp is
+  unknown, not zero.
 - Explicit `rerecord` in the library, CLI, HTTP bridge, MCP, SDKs and n8n node:
   re-execute a current indexed verified recipe with current tools and checks.
 - Operator-owned `timeout_ms` values up to 1,800,000 ms (30 minutes), retaining
