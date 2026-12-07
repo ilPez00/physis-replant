@@ -159,6 +159,10 @@ pub struct RecordInput {
     pub request: Request,
     pub recipe: Recipe,
     pub trace: Value,
+    /// Record lifetime in milliseconds from verification. Absent = the
+    /// 90-day default (`DEFAULT_RECORD_TTL_MS`); 0 = never expires.
+    #[serde(default)]
+    pub ttl_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -255,6 +259,14 @@ pub struct Receipt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<u64>,
     pub reason: Option<String>,
+    /// Derived maturity of the looked-up record at decision time
+    /// (`observed` | `supported` | `accepted`); absent when no record
+    /// was looked up. See `maturity_of`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub maturity: Option<String>,
+    /// True when this lookup found the record past its `expires_at`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub expired: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -268,6 +280,11 @@ pub struct LearnedRecord {
     pub recipe_hash: String,
     pub engine_version: String,
     pub strategy: String,
+    /// Millis since UNIX_EPOCH when this verification ages out; lookups
+    /// past it refuse as stale. Absent on records written before expiry
+    /// existed: they never expire (grandfathered, counted in stats).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -295,7 +312,86 @@ pub struct Stats {
     pub undo_failures: u64,
     pub blocked: u64,
     pub pending: u64,
+    /// Lookup receipts that found their record past `expires_at`.
+    #[serde(default)]
+    pub expired_lookups: u64,
+    /// Currently indexed records at each derived maturity tier.
+    #[serde(default)]
+    pub records_supported: u64,
+    #[serde(default)]
+    pub records_accepted: u64,
+    /// Currently indexed records past their expiry (refused at lookup).
+    #[serde(default)]
+    pub records_expired: u64,
     pub replay_share_percent: f64,
+}
+
+/// Consecutive independently-verified successful replays needed for the
+/// `supported` tier. Promotion is earned from the receipt journal, never
+/// stored: a failure breaks the streak and demotes.
+pub const SUPPORTED_MIN_VERIFIED_REPLAYS: u64 = 3;
+/// Consecutive independently-verified successful replays for `accepted`.
+pub const ACCEPTED_MIN_VERIFIED_REPLAYS: u64 = 10;
+/// Default record lifetime from verification: 90 days.
+pub const DEFAULT_RECORD_TTL_MS: u64 = 90 * 24 * 60 * 60 * 1000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Maturity {
+    Observed,
+    Supported,
+    Accepted,
+}
+
+impl Maturity {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Observed => "observed",
+            Self::Supported => "supported",
+            Self::Accepted => "accepted",
+        }
+    }
+}
+
+/// Expiry instant for a fresh verification. `None` ttl uses the default;
+/// `Some(0)` never expires.
+pub fn record_expiry(ttl_ms: Option<u64>) -> Option<u64> {
+    match ttl_ms {
+        None => Some(crate::trace::now_millis() + DEFAULT_RECORD_TTL_MS),
+        Some(0) => None,
+        Some(ms) => Some(crate::trace::now_millis() + ms),
+    }
+}
+
+pub fn is_expired(record: &LearnedRecord, now_ms: u64) -> bool {
+    record.expires_at.is_some_and(|e| now_ms >= e)
+}
+
+/// Derive a record's maturity from the journal: consecutive successful
+/// replays for this key+recipe since the last failed replay. `Started`
+/// rows (which share their terminal row's id) are skipped.
+pub fn maturity_of(history: &[Receipt], key: &str, recipe_hash: &str) -> Maturity {
+    let mut streak: u64 = 0;
+    for receipt in history.iter().rev() {
+        if receipt.key != key || receipt.operation != Operation::Replay {
+            continue;
+        }
+        if receipt.recipe_hash.as_deref() != Some(recipe_hash) {
+            continue;
+        }
+        match receipt.status {
+            Status::Succeeded => streak += 1,
+            Status::Started => continue,
+            _ => break,
+        }
+    }
+    if streak >= ACCEPTED_MIN_VERIFIED_REPLAYS {
+        Maturity::Accepted
+    } else if streak >= SUPPORTED_MIN_VERIFIED_REPLAYS {
+        Maturity::Supported
+    } else {
+        Maturity::Observed
+    }
 }
 
 /// The store is private local state, not an authorization or multi-tenant server.
@@ -407,7 +503,11 @@ impl Memo {
             self.store.append(&receipt)?;
             return Ok(receipt);
         }
+        let mut maturity = Maturity::Observed;
+        let mut expired = false;
         let reason = if let Some(entry) = &entry {
+            maturity = maturity_of(&history, &key, &entry.recipe_hash);
+            expired = is_expired(entry, crate::trace::now_millis());
             ensure!(
                 entry.request == *request,
                 "stored request does not match its key"
@@ -431,16 +531,21 @@ impl Memo {
                 self.verified_source(entry, &history)?,
                 "record lacks a current index and successful original verification receipt"
             );
-            if entry.policy_hash != policy
+            if expired {
+                Some(format!(
+                    "record expired at {} (verification aged out); re-record to refresh",
+                    entry.expires_at.unwrap_or_default()
+                ))
+            } else if entry.policy_hash != policy
                 || entry.engine_version != env!("CARGO_PKG_VERSION")
                 || entry.strategy != STRATEGY
             {
-                Some("tool implementation, registry or engine changed")
+                Some("tool implementation, registry or engine changed".to_string())
             } else {
                 None
             }
         } else {
-            Some("no verified recipe for this exact request")
+            Some("no verified recipe for this exact request".to_string())
         };
         if let Some(reason) = reason {
             let candidates = if entry.is_none() {
@@ -455,13 +560,16 @@ impl Memo {
             } else {
                 (
                     Status::Review,
-                    "near-match recipes require explicit approval",
+                    "near-match recipes require explicit approval".to_string(),
                 )
             };
             let receipt =
                 self.receipt(&key, Operation::Lookup, status, policy, None, history.len())?;
+            let maturity_field = entry.is_some().then(|| maturity.as_str().to_string());
             let receipt = Receipt {
-                reason: Some(reason.into()),
+                reason: Some(reason),
+                maturity: maturity_field,
+                expired,
                 candidates,
                 stale_record: entry.as_ref().map(|entry| StaleRecord {
                     id: entry.id.clone(),
@@ -482,6 +590,10 @@ impl Memo {
             Some(entry.recipe_hash),
             history.len(),
         )?;
+        let receipt = Receipt {
+            maturity: Some(maturity.as_str().to_string()),
+            ..receipt
+        };
         self.execute(receipt, &resolved)
     }
 
@@ -522,6 +634,7 @@ impl Memo {
             recipe_hash,
             engine_version: env!("CARGO_PKG_VERSION").into(),
             strategy: STRATEGY.into(),
+            expires_at: record_expiry(input.ttl_ms),
         };
         self.store.save_record(&learned)?;
         let receipt = self.execute(receipt, &resolved)?;
@@ -557,6 +670,7 @@ impl Memo {
             policy_hash: policy,
             engine_version: env!("CARGO_PKG_VERSION").into(),
             strategy: STRATEGY.into(),
+            expires_at: record_expiry(None),
             ..source
         };
         self.store.save_record(&learned)?;
@@ -621,6 +735,7 @@ impl Memo {
             recipe_hash,
             engine_version: env!("CARGO_PKG_VERSION").into(),
             strategy: STRATEGY.into(),
+            expires_at: record_expiry(None),
         };
         self.store.save_record(&learned)?;
         let receipt = self.execute(receipt, &resolved)?;
@@ -734,8 +849,9 @@ impl Memo {
     }
 
     pub fn stats(&self) -> Result<Stats> {
+        let history = self.history()?;
         let mut latest = BTreeMap::new();
-        for receipt in self.history()? {
+        for receipt in &history {
             latest.insert(receipt.id.clone(), receipt);
         }
         let mut stats = Stats::default();
@@ -748,6 +864,9 @@ impl Memo {
                 (Operation::Lookup, Status::Miss) => stats.misses += 1,
                 (Operation::Lookup, Status::Stale) => {
                     stats.stale += 1;
+                    if receipt.expired {
+                        stats.expired_lookups += 1;
+                    }
                     stats.last_stale_at = stats.last_stale_at.max(receipt.at);
                 }
                 (Operation::Lookup, Status::Blocked) => stats.blocked += 1,
@@ -777,6 +896,19 @@ impl Memo {
                     stats.executions += 1;
                 }
                 _ => bail!("invalid receipt state in statistics"),
+            }
+        }
+        let now_ms = crate::trace::now_millis();
+        for record in self.store.records()? {
+            if is_expired(&record, now_ms) {
+                stats.records_expired += 1;
+                continue;
+            }
+            let key = request_key(&record.request)?;
+            match maturity_of(&history, &key, &record.recipe_hash) {
+                Maturity::Supported => stats.records_supported += 1,
+                Maturity::Accepted => stats.records_accepted += 1,
+                Maturity::Observed => {}
             }
         }
         if stats.executions > 0 {
@@ -955,6 +1087,8 @@ impl Memo {
             candidates: Vec::new(),
             stale_record: None,
             at: Some(crate::trace::now_millis()),
+            maturity: None,
+            expired: false,
             reason: None,
         })
     }
@@ -1043,5 +1177,66 @@ impl Memo {
             "tool implementation changed during execution; inspect effects before recording again"
         );
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn receipt(operation: Operation, status: Status) -> Receipt {
+        serde_json::from_value(serde_json::json!({
+            "id": "x", "key": "k", "operation": operation, "status": status,
+            "engine_version": "t", "strategy": "s", "policy_hash": "p",
+            "recipe_hash": "h", "provider_calls": 0, "elapsed_us": 0, "calls": []
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn maturity_counts_consecutive_successes_and_failure_resets() {
+        let mut history = vec![
+            receipt(Operation::Replay, Status::Succeeded),
+            receipt(Operation::Replay, Status::Started),
+            receipt(Operation::Replay, Status::Succeeded),
+        ];
+        assert_eq!(maturity_of(&history, "k", "h"), Maturity::Observed);
+        history.push(receipt(Operation::Replay, Status::Succeeded));
+        assert_eq!(maturity_of(&history, "k", "h"), Maturity::Supported);
+        history.push(receipt(Operation::Replay, Status::Failed));
+        assert_eq!(maturity_of(&history, "k", "h"), Maturity::Observed);
+        for _ in 0..ACCEPTED_MIN_VERIFIED_REPLAYS {
+            history.push(receipt(Operation::Replay, Status::Succeeded));
+        }
+        assert_eq!(maturity_of(&history, "k", "h"), Maturity::Accepted);
+        // Other keys / hashes do not count.
+        assert_eq!(maturity_of(&history, "other", "h"), Maturity::Observed);
+        assert_eq!(maturity_of(&history, "k", "other"), Maturity::Observed);
+    }
+
+    #[test]
+    fn legacy_record_without_expiry_never_expires() {
+        let legacy: LearnedRecord = serde_json::from_value(serde_json::json!({
+            "schema": 1, "id": "r1",
+            "request": {"prompt": "p", "input": {}, "context": {}},
+            "recipe": {"steps": [{"tool": "increment", "input": {"amount": 1}}],
+                       "checks": [{"tool": "verify", "input": {}}]},
+            "trace": {}, "policy_hash": "p", "recipe_hash": "h",
+            "engine_version": "0", "strategy": "s"
+        }))
+        .unwrap();
+        assert_eq!(legacy.expires_at, None);
+        assert!(!is_expired(&legacy, u64::MAX));
+    }
+
+    #[test]
+    fn record_expiry_defaults_and_zero() {
+        let before = crate::trace::now_millis();
+        let soon = record_expiry(Some(5)).expect("some expiry");
+        let after = crate::trace::now_millis();
+        assert!(soon >= before + 5 && soon <= after + 5);
+        assert_eq!(record_expiry(Some(0)), None);
+        let default = record_expiry(None).expect("default expiry");
+        assert!(default >= before + DEFAULT_RECORD_TTL_MS);
     }
 }

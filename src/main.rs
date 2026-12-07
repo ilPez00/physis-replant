@@ -17,7 +17,7 @@ const MAX_INPUT: u64 = 1024 * 1024;
 const HELP: &str =
     "replant <run|record|show|history|stats|approve|reject|rerecord|undo|serve|mcp> [options]\n\
     run         Read {prompt,input,context}; replay, miss, or review candidates.\n\
-    record      Read {request,recipe,trace}; execute, check and learn.\n\
+    record      Read {request,recipe,trace[,ttl_ms]}; execute, check and learn. Optional ttl_ms sets the record lifetime (default 90d, 0 = never expires).\n\
     show        Read request JSON; return learned record or null.\n\
     history     Return receipt journal as a JSON array; no stdin.\n\
     stats       Return measured record/replay/review/undo counts; no stdin.\n\
@@ -190,7 +190,7 @@ fn execute(args: Vec<OsString>) -> Result<(Option<Value>, bool)> {
     }
     let tools: ToolRegistry = match options.tools.as_ref() {
         Some(path) => {
-            let file = File::open(&path)
+            let file = File::open(path)
                 .with_context(|| format!("open tool registry {}", path.display()))?;
             let mut bytes = Vec::new();
             file.take(MAX_INPUT + 1).read_to_end(&mut bytes)?;

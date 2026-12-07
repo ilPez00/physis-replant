@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Added
+- Governed record maturity + expiry (Programme D slice): every lookup
+  receipt now carries the record's derived `maturity`
+  (`observed`/`supported`/`accepted`, consecutive independently-verified
+  replays from the journal — promotion is earned, never stored; a failed
+  replay resets the streak). Records gain `expires_at`: `record` accepts
+  an optional `ttl_ms` (default 90 days, `0` = never); lookups past
+  expiry refuse as `stale` with `expired: true` instead of replaying an
+  aged-out verification. `stats` gains `expired_lookups`,
+  `records_supported`, `records_accepted`, `records_expired`. Records
+  written before expiry existed never expire (grandfathered).
 - Long-lived servers (`mcp`, `serve`) re-read the tool registry when the file
   changes: an operator edit lands on the next message, no restart needed. A file
   that no longer validates keeps the last valid registry in service and the
