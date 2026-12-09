@@ -18,8 +18,10 @@ Record a verified tool recipe once. Re-run the **real actions and checks** forev
 > no inference, no cached side effects. **Measured in a real n8n loop: 99% fewer tokens**
 > (45,200 → 452 over 100 iterations; 100 vs 1 model calls; both arms ran 100 real actions +
 > 100 independent checks). Experimental, deliberately narrow; not on crates.io/npm yet.
-> **Evidence:** CI green on `main`; `cargo test --locked` = 82 Rust tests passing on this
-> checkout (2026-12-02, `scripts/gate.sh`). Walkthrough: [docs/walkthrough-n8n-2026-11-21.md](docs/walkthrough-n8n-2026-11-21.md).
+> **Evidence:** CI green on `main`; the last executed `cargo test --locked` run
+> (2026-12-02, `scripts/gate.sh`) reported 82 Rust tests passing. The tree now
+> holds 92 `#[test]` cases (38 unit + 54 integration, counted 2026-12-09), so
+> re-run the gate before quoting a count. Walkthrough: [docs/walkthrough-n8n-2026-11-21.md](docs/walkthrough-n8n-2026-11-21.md).
 
 ## Run the gates
 
@@ -265,7 +267,9 @@ Each of these is a known gap with a reason, not a wish:
 
 1. **Publish to crates.io and npm.** The README says "not yet published"; the n8n
    node is `0.1.0` and the SDKs are `0.3.0` with no registry presence. The gates
-   now make this a cheap, checkable step rather than a leap.
+   now make this a cheap, checkable step rather than a leap. Naming caveat: npm
+   already has a package called `replant`, so only `n8n-nodes-replant` is free.
+   crates.io has no `physis-replant`.
 2. **Per-recipe dependency fingerprints.** Today one registry file change
    invalidates every recipe using that registry (documented in
    `docs/ops-recipes.md` §3). The workaround — separate registries and stores — is
@@ -317,7 +321,12 @@ If this saves you a model bill, star it and tell me which workflow you crystalli
 
 Re-measured on current content rather than carried forward:
 
-- `cargo test --locked`: **82 Rust tests passing, 0 failed** (30 unit + 3 binding_budget + 2 effectiveness + 20 issue1_ops + 2 mcp_stdout + 18 replay_cli + 7 v03_features). The earlier "25 passed" figure in this README was stale.
+- `cargo test --locked`: **82 Rust tests passing, 0 failed** on that date. The
+  current tree holds **92** `#[test]` cases — 38 unit and 54 integration
+  (`binding_budget` 3, `effectiveness` 2, `governed` 2, `issue1_ops` 20,
+  `mcp_stdout` 2, `replay_cli` 18, `v03_features` 7). The governance slice of
+  2026-12-07 added `tests/governed.rs` and three `src/workflow.rs` tests, so
+  the case count moved; the earlier "25 passed" figure was stale too.
 - `scripts/gate.sh`: 10 steps PASS; CI green on the same commit, including the `live` job.
 - **The n8n loop and the token claim were re-run**, which the previous version of this section said had not happened:
   - seven claims through a real n8n 3.4.1 in a throwaway container — record, replay×4, survives bridge restart, changed context/input miss, drift goes stale without executing, failed check blocks then re-record recovers, stats measured;
