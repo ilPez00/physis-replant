@@ -22,7 +22,7 @@ purpose — it is stdout, not the report — and says so in its row.
 | [`n8n-live-model-2026-12-10.json`](n8n-live-model-2026-12-10.json) | `scripts/n8n_runtime_benchmark.py --iterations 10 --directory … --host 127.0.0.1 --container n8nio/n8n:latest` at commit `138b965`, same harness the `--model` gate step runs, but with the scratch directory kept so `report.json` survives | **the same measurement a week later: 10 calls / 4,520 → 1 call / 452 tokens, 90.0%**, both arms 10 actions + 10 checks. Numbers identical to the 12-02 receipt; this is a second run, not a second claim. |
 | [`n8n-model-100-iterations-2026-12-10.log`](n8n-model-100-iterations-2026-12-10.log) | **raw stdout** of the script above at `--iterations 100`: two JSON lines, one per arm (`usages`/`operations` omitted). The harness `report.json` was deleted when its scratch directory was cleaned up, so this is a stdout capture and not a full report — it is committed because it is still machine output, not a hand-assembled summary | the saving grows with the loop: **100 calls / 45,200 tokens → 1 call / 452 tokens, 99.0%**, both arms 100 actions + 100 checks. Cost in wall time: baseline 700.6 s, replant 17.6 s. |
 | [`../verification-2026-12-02.md`](../verification-2026-12-02.md) | `scripts/gate.sh --report` | 10 steps PASS, 43 s, at commit `a4892df`. Timings vary per host and load; the commit and step list are the stable part. |
-| [`../verification-2026-12-10.md`](../verification-2026-12-10.md) | `scripts/gate.sh --report` on `omo` | 10 steps PASS, 38 s, at commit `2b0e604`, 92 Rust test functions. The whole gate, not just the model step, so the `--model` receipt above sits on a tree that passed `fmt`, `test`, `release-build`, `scanner`, `benchmark`, `acceptance` and both SDKs. |
+| [`../verification-2026-12-10.md`](../verification-2026-12-10.md) | `scripts/gate.sh --model --report` on `omo` | **11 steps PASS, 112 s**, at commit `a2f9a1c`, 92 Rust test functions. This is the flag itself: `n8n-model` ran as a gate step (`PASS`, 59 s) and measured **10 calls / 4,520 → 1 call / 452 tokens, 90.0%** again, both arms 10 actions + 10 checks — a third run of the same numbers, this one invoked through `--model` rather than by hand. The first ten steps are the ones CI runs, so `fmt`, `test`, `release-build`, `scanner`, `benchmark`, `acceptance`, both SDKs and the n8n node all passed on the same tree. |
 
 ## How to reproduce
 
@@ -30,6 +30,8 @@ purpose — it is stdout, not the report — and says so in its row.
 scripts/gate.sh              # includes the acceptance suite (1 s)
 scripts/gate.sh --live       # + the 7 n8n claims in a throwaway container
 scripts/gate.sh --long       # + the 121 s long-deadline proof
+REPLANT_LLM_URL=http://127.0.0.1:8088/v1/chat/completions \
+  scripts/gate.sh --model    # + the 10-iteration token measurement (needs a model API)
 ```
 
 Requirements and traps for the live run: [`../n8n-live-gate.md`](../n8n-live-gate.md).
