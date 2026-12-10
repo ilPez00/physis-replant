@@ -8,7 +8,9 @@ not admit it is worse than no receipt, because it looks like machine output.
 The strongest receipts are `n8n-live-gate-2026-12-02.json` and
 `n8n-live-model-2026-12-02.json`: both are the harness's own `report.json`,
 written by the process that ran the claims, and both are reproducible with one
-command.
+command. `n8n-live-model-2026-12-10.json` is the same kind of file, re-measured
+on a later host/commit; `n8n-model-100-iterations-2026-12-10.log` is weaker on
+purpose — it is stdout, not the report — and says so in its row.
 
 | file | produced by | claim it backs |
 |---|---|---|
@@ -17,6 +19,8 @@ command.
 | [`n8n-claims-test-2026-12-02.json`](n8n-claims-test-2026-12-02.json) | `scripts/n8n_claims_test.py` against the deployed `replant-bridge` unit | all **7 claims pass** through real n8n webhooks: record-then-4-replays, survives bridge restart, changed context/input miss, implementation drift invalidates and restore replays, failed check blocks then explicit re-record recovers, stats measured (120 records / 136 replays). |
 | [`n8n-live-gate-2026-12-02.json`](n8n-live-gate-2026-12-02.json) | `scripts/gate.sh --live` / `scripts/n8n_live_gate.py`, isolated container | the same **7 claims** from a throwaway container + ephemeral bridge, no shared state touched, container removed afterwards. This is the repeatable form: one command, and CI runs it as a separate `live` job. |
 | [`n8n-live-model-2026-12-02.json`](n8n-live-model-2026-12-02.json) | `scripts/gate.sh --model` (real model inside n8n) | **10 iterations: 10 calls / 4,520 tokens → 1 call / 452 tokens, 90.0% saved**, both arms 10 real actions + 10 checks. Reproduces the README's headline row on current content. |
+| [`n8n-live-model-2026-12-10.json`](n8n-live-model-2026-12-10.json) | `scripts/n8n_runtime_benchmark.py --iterations 10 --directory … --host 127.0.0.1 --container n8nio/n8n:latest` at commit `138b965`, same harness the `--model` gate step runs, but with the scratch directory kept so `report.json` survives | **the same measurement a week later: 10 calls / 4,520 → 1 call / 452 tokens, 90.0%**, both arms 10 actions + 10 checks. Numbers identical to the 12-02 receipt; this is a second run, not a second claim. |
+| [`n8n-model-100-iterations-2026-12-10.log`](n8n-model-100-iterations-2026-12-10.log) | **raw stdout** of the script above at `--iterations 100`: two JSON lines, one per arm (`usages`/`operations` omitted). The harness `report.json` was deleted when its scratch directory was cleaned up, so this is a stdout capture and not a full report — it is committed because it is still machine output, not a hand-assembled summary | the saving grows with the loop: **100 calls / 45,200 tokens → 1 call / 452 tokens, 99.0%**, both arms 100 actions + 100 checks. Cost in wall time: baseline 700.6 s, replant 17.6 s. |
 | [`../verification-2026-12-02.md`](../verification-2026-12-02.md) | `scripts/gate.sh --report` | 10 steps PASS, 43 s, at commit `a4892df`. Timings vary per host and load; the commit and step list are the stable part. |
 
 ## How to reproduce

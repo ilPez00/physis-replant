@@ -1,0 +1,2 @@
+{"baseline": {"llm_calls": 100, "tokens": {"prompt_tokens": 7500, "completion_tokens": 37700, "total_tokens": 45200}, "actions": 100, "checks": 100, "elapsed_s": 700.594}}
+{"replant": {"llm_calls": 1, "tokens": {"prompt_tokens": 75, "completion_tokens": 377, "total_tokens": 452}, "actions": 100, "checks": 100, "elapsed_s": 17.61}}
