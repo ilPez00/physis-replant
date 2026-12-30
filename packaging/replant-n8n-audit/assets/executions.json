@@ -1,0 +1,13 @@
+[
+  {
+    "id": "synthetic-execution-1",
+    "workflowId": "synthetic-triage",
+    "data": {"resultData": {"runData": {
+      "Draft category": [{"data": {"main": [[{"json": {
+        "id": "synthetic-model-response-1",
+        "choices": [],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+      }}]]}}]
+    }}}
+  }
+]

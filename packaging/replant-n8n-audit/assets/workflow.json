@@ -1,0 +1,12 @@
+{
+  "id": "synthetic-triage",
+  "name": "Synthetic ticket triage",
+  "nodes": [
+    {"id": "loop", "name": "Loop tickets", "type": "n8n-nodes-base.splitInBatches"},
+    {"id": "draft", "name": "Draft category", "type": "n8n-nodes-base.httpRequest", "parameters": {"url": "https://example.invalid/v1/chat/completions"}}
+  ],
+  "connections": {
+    "Loop tickets": {"main": [[], [{"node": "Draft category", "type": "main", "index": 0}]]},
+    "Draft category": {"main": [[{"node": "Loop tickets", "type": "main", "index": 0}]]}
+  }
+}
