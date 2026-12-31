@@ -1,4 +1,4 @@
-"""Build the standalone local Replant skill from the previously packaged binary."""
+"""Build the standalone local Replant skill from the pinned Replant binary."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -8,7 +8,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 root = Path(__file__).resolve().parents[1]
 template = root / "packaging/replant-n8n-audit"
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--previous-zip", type=Path, required=True)
+source = parser.add_mutually_exclusive_group(required=True)
+source.add_argument("--previous-zip", type=Path)
+source.add_argument("--binary", type=Path, help="Use the pinned executable from a verified skill release")
 parser.add_argument("--output", type=Path, required=True)
 args = parser.parse_args()
 
@@ -17,11 +19,15 @@ def digest(body):
     return hashlib.sha256(body).hexdigest()
 
 
-with ZipFile(args.previous_zip) as previous:
-    entry = previous.getinfo("agensi-replant/bin/replant")
-    if entry.file_size != 1837592:
-        raise SystemExit("unexpected executable size in previous package")
-    binary = previous.read(entry)
+if args.binary:
+    with args.binary.open("rb") as stream:
+        binary = stream.read(1837593)
+else:
+    with ZipFile(args.previous_zip) as previous:
+        entry = previous.getinfo("agensi-replant/bin/replant")
+        if entry.file_size != 1837592:
+            raise SystemExit("unexpected executable size in previous package")
+        binary = previous.read(entry)
 if digest(binary) != "ca51c5c9e4c761385b5fc6b716718e1e1c5e04cb5ccc0a615ee21551fe82bcb2":
     raise SystemExit("previous package executable does not match the retained pin")
 scanner = (root / "scripts/scan_automation.py").read_bytes()

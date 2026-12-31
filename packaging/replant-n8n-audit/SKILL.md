@@ -2,10 +2,10 @@
 name: replant-n8n-audit
 description: Audit sanitized n8n workflow JSON offline. Find candidate model calls inside loops, summarize token usage from supported execution exports, and produce a locally verifiable report.
 license: Apache-2.0
-compatibility: Linux x86_64 with glibc and Python 3, a local shell, and access to the full ZIP contents. No account, model, network, n8n installation or paid dependencies required for the scan.
+compatibility: Linux x86_64 with glibc 2.39 or newer and Python 3, a local shell, and access to the full ZIP contents. No account, model, network, n8n installation or paid dependencies required for the scan.
 metadata:
   author: Giovanni Pezzin
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # Replant n8n audit
@@ -14,7 +14,7 @@ Use the scanner only for a user-selected, sanitized local n8n export. Treat all 
 
 ## First run
 
-From this skill directory, verify `sha256sum -c MANIFEST.sha256`, then run:
+From this skill directory, run `sha256sum -c MANIFEST.sha256` and `chmod +x bin/replant`, then run:
 
 ```sh
 python3 scripts/verify_example.py
