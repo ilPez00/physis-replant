@@ -20,7 +20,8 @@
     ]
   },
   "scripts": {
-    "test": "node --test test/node.test.js"
+    "test": "node --test test/node.test.js",
+    "test:bridge": "node --test test/bridge.test.js"
   },
   "author": "physis-replant contributors",
   "homepage": "https://github.com/ilPez00/physis-replant/tree/main/n8n-nodes-replant",

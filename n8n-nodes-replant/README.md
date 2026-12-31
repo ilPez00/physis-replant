@@ -78,6 +78,8 @@ node --test test/node.test.js
 
 The tests mock `this.helpers.httpRequest`; they do not run n8n itself.
 
+`REPLANT_BIN=/absolute/path/to/replant npm run test:bridge` exercises the node class against a real loopback Replant process, with a temporary store and independent counter check. Run from a source checkout with Python 3 and Node.js 18+. This test uses a small n8n API shim; the separate n8n runtime and Creator Portal checks still apply.
+
 ## Verification / provenance notes
 
 - Package content is inspectable (`npm pack --dry-run`).
