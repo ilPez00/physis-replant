@@ -20,6 +20,29 @@
     ]
   },
   "scripts": {
-    "test": "node --test test/node.test.js"
-  }
+    "test": "node --test test/node.test.js",
+    "test:bridge": "node --test test/bridge.test.js"
+  },
+  "author": "physis-replant contributors",
+  "homepage": "https://github.com/ilPez00/physis-replant/tree/main/n8n-nodes-replant",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ilPez00/physis-replant.git",
+    "directory": "n8n-nodes-replant"
+  },
+  "bugs": {
+    "url": "https://github.com/ilPez00/physis-replant/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "index.js",
+    "credentials/*.js",
+    "nodes/**/*.js",
+    "examples/*.json",
+    "examples/*.md",
+    "README.md",
+    "LICENSE"
+  ]
 }
