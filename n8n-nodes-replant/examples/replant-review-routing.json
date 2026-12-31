@@ -1,0 +1,264 @@
+{
+  "name": "replant review routing (HTTP bridge, credential-free template)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "<BRIDGE_URL>/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <REPLANT_TOKEN>"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"prompt\":\"increment once\",\"input\":{\"amount\":1},\"context\":{\"workflow\":\"n8n-review-routing\",\"tenant\":\"demo\"}}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1002",
+      "name": "Replant Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1101",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "succeeded",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "succeeded"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1102",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "miss",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "miss"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1103",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1104",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "stale",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "stale"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1003",
+      "name": "Route Status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1004",
+      "name": "Done (succeeded/replay)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -180
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1005",
+      "name": "Planner then Record (manual)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1006",
+      "name": "Human Review (no auto-approve)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        700,
+        100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b0f6d6c6-5f6d-4b8d-9a6e-2f8f7f4a1007",
+      "name": "Operator Inspect (stale)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        700,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Replant Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replant Run": {
+      "main": [
+        [
+          {
+            "node": "Route Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Status": {
+      "main": [
+        [
+          {
+            "node": "Done (succeeded/replay)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Planner then Record (manual)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Human Review (no auto-approve)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Operator Inspect (stale)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

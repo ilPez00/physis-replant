@@ -141,3 +141,27 @@ test('unknown and prototype-named operations refuse before HTTP', async () => {
     assert.equal(ctx.calls.length, 0);
   }
 });
+
+test('packaged example workflows are importable, credential-free templates', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '..', 'examples');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  assert.deepEqual(files, ['replant-review-routing.json', 'replant-verified-counter.json']);
+  for (const file of files) {
+    const wf = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    assert.equal(typeof wf.name, 'string');
+    assert.ok(Array.isArray(wf.nodes) && wf.nodes.length > 0);
+    assert.equal(typeof wf.connections, 'object');
+    const text = JSON.stringify(wf);
+    assert.match(text, /<BRIDGE_URL>/);
+    assert.match(text, /<REPLANT_TOKEN>/);
+    assert.doesNotMatch(text, /Bearer [A-Za-z0-9_\-]{16,}/); // no real token
+    assert.doesNotMatch(text, /"apiKey"|password":"(?!<)/i);
+    // only known n8n node types used in these minimal templates
+    for (const node of wf.nodes) {
+      assert.match(node.type, /^n8n-nodes-base\./);
+      assert.equal(typeof node.typeVersion, 'number');
+    }
+  }
+});
