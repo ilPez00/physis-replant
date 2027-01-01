@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Physis Replant logo</title>
+  <desc id="desc">Mark showing branching traces condensing into a verified golden node.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#160a2e"/>
+      <stop offset="100%" stop-color="#2a124f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe28a"/>
+      <stop offset="50%" stop-color="#f2c14e"/>
+      <stop offset="100%" stop-color="#c98a12"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8a4de8" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#160a2e" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <ellipse cx="256" cy="250" rx="190" ry="170" fill="url(#halo)"/>
+
+  <!-- branching traces left -->
+  <g fill="none" stroke-linecap="round" stroke-width="5">
+    <path d="M90 150 C 140 150, 170 190, 210 220" stroke="#9a6df0" stroke-opacity="0.7"/>
+    <path d="M80 250 C 140 250, 170 240, 210 235" stroke="#b08cff" stroke-opacity="0.85"/>
+    <path d="M90 350 C 140 340, 170 290, 210 260" stroke="#8b5cf6" stroke-opacity="0.7"/>
+    <path d="M140 200 C 170 200, 185 215, 210 225" stroke="#7c4dd8" stroke-opacity="0.55"/>
+    <path d="M140 300 C 170 300, 185 280, 210 255" stroke="#7c4dd8" stroke-opacity="0.55"/>
+    <!-- dead ends -->
+    <path d="M130 150 L 110 120" stroke="#6a4a9a" stroke-opacity="0.35" stroke-width="3"/>
+    <path d="M130 350 L 110 380" stroke="#6a4a9a" stroke-opacity="0.35" stroke-width="3"/>
+  </g>
+  <g fill="#b08cff">
+    <circle cx="90" cy="150" r="8" fill="#9a7bd1"/>
+    <circle cx="80" cy="250" r="10" fill="#c4a1ff"/>
+    <circle cx="90" cy="350" r="8" fill="#9a7bd1"/>
+    <circle cx="140" cy="200" r="6" fill="#9a7bd1"/>
+    <circle cx="140" cy="300" r="6" fill="#9a7bd1"/>
+    <circle cx="110" cy="120" r="4" fill="#6a4a9a" opacity="0.6"/>
+    <circle cx="110" cy="380" r="4" fill="#6a4a9a" opacity="0.6"/>
+  </g>
+
+  <!-- center verify node -->
+  <g filter="url(#glow)">
+    <circle cx="256" cy="244" r="52" fill="#221238" stroke="url(#gold)" stroke-width="4"/>
+    <circle cx="256" cy="244" r="42" fill="none" stroke="#f2c14e" stroke-opacity="0.45" stroke-width="1.5"/>
+    <path d="M236 246 L250 260 L280 226" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- right golden process -->
+  <g fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-width="6">
+    <path d="M308 244 L 360 244"/>
+    <path d="M380 244 L 430 244"/>
+  </g>
+  <g>
+    <circle cx="370" cy="244" r="14" fill="#2a1a0a" stroke="url(#gold)" stroke-width="3"/>
+    <circle cx="440" cy="244" r="18" fill="url(#gold)"/>
+    <path d="M432 244 L438 250 L450 236" fill="none" stroke="#2a1400" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- reuse loop arc -->
+  <path d="M440 266 C 440 320, 380 340, 330 340 C 290 340, 268 320, 268 296" fill="none" stroke="#f2c14e" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="8 6" opacity="0.9"/>
+  <polygon points="262,302 268,290 274,302" fill="#f2c14e"/>
+
+  <!-- wordmark -->
+  <text x="256" y="430" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#f7f0ff" text-anchor="middle">Replant</text>
+  <text x="256" y="462" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#d4b06a" text-anchor="middle" letter-spacing="6">VERIFIED REUSE</text>
+</svg>

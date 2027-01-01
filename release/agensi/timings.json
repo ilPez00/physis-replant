@@ -1,0 +1,24 @@
+{
+  "python": "3.14.10",
+  "system": "Linux",
+  "first_seconds": 0.21,
+  "total_ms": [
+    [
+      1,
+      0.264,
+      0.514
+    ],
+    [
+      10,
+      2.439,
+      4.747
+    ],
+    [
+      100,
+      24.182,
+      45.546
+    ]
+  ],
+  "check": "per-group-and-total",
+  "refusal": "header drift: check column names and order"
+}

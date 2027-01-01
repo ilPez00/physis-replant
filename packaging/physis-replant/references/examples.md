@@ -1,0 +1,12 @@
+# Eight repeatable jobs
+
+Each numbered case uses a private empty folder. `R` means the temporary runner from SKILL.md. Store the create result as r.json with permission. Replace `\n` with line breaks in each input. For inventory examples replace A and B with 64 lowercase a or b characters respectively. Preview using `R dry-run r.json in.csv [second.csv] out.json [--to ...]`, then execute and verify as in SKILL.md. Keep the same mapping each time. The examples below give expected results and observed acceptance checks from synthetic cases. Each run emits its own digest receipt. Don't execute after a refusal.
+
+1. “Total January cents by region.” `R create sum region cents`. `region,cents\n East ,12\nEast,3`. Expected and observed East 15; PASS per-group-and-total. Decimal cents refused.
+2. “Compare these two release inventories.” `R create inventory file sha256`. `file,sha256\na.py,A` and second.csv `file,sha256\na.py,B`. Expected and observed a.py [A,B]; PASS exact-changes. Invalid digest refused. This compares supplied manifests only.
+3. “Normalize extracted document titles.” `R create rename id title` with `--to doc_id,name`. `id,title\n7, Plan `. Expected and observed doc_id 7, name Plan; PASS ids-count-and-values. Blank title refused. No PDF extraction.
+4. “Migrate our customer codes.” `R create rename id code` with `--to key,sku`. `id,code\n01,P`. Expected and observed key 01 and sku P as text; PASS ids-count-and-values. Duplicate ID refused.
+5. “Reuse January's recipe for February.” Reuse case 1 with fresh `region,cents\nEast,-2\nWest,8`. Expected and observed East -2, West 8; PASS per-group-and-total. Renamed currency column refused. Reconfirm units even if headings match.
+6. “Plan folders for my supplied file list.” `R create organize file sha256`. `file,sha256\nPlan.md,A`. Expected and observed Plan.md → md/plan.md; PASS unique-destinations. Adding plan.md refuses collision. Only JSON plan creation is supported.
+7. “Did yesterday's contract change?” `R create sum region units` with `region,units\nWest,4`. Expected and observed West 4; PASS per-group-and-total. Compare with case 1 via `R compare r.json monthly.json`: REFUSED changed columns. Never assume units equal cents.
+8. “Use the same grouping process for factory counts.” Reuse case 7 with `region,units\nLine1,6\nLine1,1` after confirming region now denotes a production zone. Expected and observed Line1 7; PASS per-group-and-total. Missing units refused. If definitions differ, make a new recipe.

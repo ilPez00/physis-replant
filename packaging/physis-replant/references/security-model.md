@@ -1,0 +1,5 @@
+# Local boundary
+
+Use `python3 -I -B` with the unchanged temporary script in a trusted, private POSIX environment. The current directory is the entire read boundary. Isolate it yourself. Include only authorized regular single-link files. Do not use shared, adversarial or concurrently edited directories. Filename guards cannot detect sensitive content. Never pass secrets. The host agent may have its own network or data policies; keep contents out of chat unless approved.
+
+No remote calls, command execution, dynamic imports or external effects in recipes. Limits: 4 KiB recipe, 512 KiB per CSV and result, 5,000 rows, 1,024 characters per field, 10-second alarm. Use a host sandbox for hard memory and wall limits. Pin covers contract, ordered input digests, Python version, script bytes, mapping and destination, not actor identity or system libraries. Output uses a temporary sibling and no-clobber hard link. A crash may leave a file; inspect before retry. No automatic rollback. Never delete existing data or execute organization plans.

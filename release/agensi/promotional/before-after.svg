@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">Before / After — Physis Replant</title>
+  <desc id="desc">Conceptual comparison: before, repeated exploratory reasoning branches; after, one verified reusable golden process. Labels are conceptual only.</desc>
+  
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#120826"/>
+      <stop offset="50%" stop-color="#26124a"/>
+      <stop offset="100%" stop-color="#1a0b2e"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe28a"/>
+      <stop offset="50%" stop-color="#f2c14e"/>
+      <stop offset="100%" stop-color="#c98a12"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#8b6bc1" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect width="1200" height="900" fill="url(#grid)"/>
+
+  <!-- header -->
+  <text x="600" y="72" font-family="Georgia, 'Times New Roman', serif" font-size="42" fill="#f7f0ff" text-anchor="middle">Physis Replant</text>
+  <text x="600" y="108" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#d4b06a" text-anchor="middle" letter-spacing="4">VERIFIED WORKFLOW REUSE</text>
+
+  <!-- divider -->
+  <line x1="600" y1="150" x2="600" y2="760" stroke="#8b6bc1" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="6 6"/>
+
+  <!-- BEFORE panel -->
+  <text x="300" y="170" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#c9b3e8" text-anchor="middle" letter-spacing="6">BEFORE</text>
+  <text x="300" y="198" font-family="Georgia, 'Times New Roman', serif" font-size="24" fill="#efe6ff" text-anchor="middle">Solve from scratch each time</text>
+
+  <!-- repeated branching clusters -->
+  <g fill="none" stroke-linecap="round">
+    <!-- run 1 -->
+    <g transform="translate(70,260)">
+      <text x="0" y="-12" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#8f7ab5" letter-spacing="1">Run 1</text>
+      <path d="M0 40 C 40 40, 60 10, 100 20" stroke="#9a6df0" stroke-width="2" stroke-opacity="0.7"/>
+      <path d="M0 40 C 40 40, 60 40, 100 45" stroke="#b08cff" stroke-width="2" stroke-opacity="0.8"/>
+      <path d="M0 40 C 40 45, 60 70, 100 75" stroke="#7c4dd8" stroke-width="2" stroke-opacity="0.6"/>
+      <path d="M100 20 L 140 10 M100 20 L 140 35" stroke="#8b5cf6" stroke-width="1.5" stroke-opacity="0.5"/>
+      <path d="M100 45 L 140 45 M100 45 L 140 60" stroke="#8b5cf6" stroke-width="1.5" stroke-opacity="0.5"/>
+      <path d="M100 75 L 140 85" stroke="#6a4a9a" stroke-width="1.5" stroke-opacity="0.4"/>
+      <circle cx="0" cy="40" r="5" fill="#b08cff"/>
+      <circle cx="100" cy="20" r="4" fill="#9a7bd1"/>
+      <circle cx="100" cy="45" r="4" fill="#b08cff"/>
+      <circle cx="100" cy="75" r="4" fill="#9a7bd1"/>
+      <circle cx="140" cy="10" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="35" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="45" r="3" fill="#9a7bd1"/>
+      <circle cx="140" cy="60" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="85" r="3" fill="#6a4a9a" opacity="0.5"/>
+      <text x="165" y="50" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#8f7ab5">?</text>
+    </g>
+    <!-- run 2 -->
+    <g transform="translate(300,260)">
+      <text x="0" y="-12" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#8f7ab5" letter-spacing="1">Run 2</text>
+      <path d="M0 40 C 40 40, 60 10, 100 20" stroke="#9a6df0" stroke-width="2" stroke-opacity="0.7"/>
+      <path d="M0 40 C 40 40, 60 40, 100 45" stroke="#b08cff" stroke-width="2" stroke-opacity="0.8"/>
+      <path d="M0 40 C 40 45, 60 70, 100 75" stroke="#7c4dd8" stroke-width="2" stroke-opacity="0.6"/>
+      <path d="M100 20 L 140 10 M100 20 L 140 35" stroke="#8b5cf6" stroke-width="1.5" stroke-opacity="0.5"/>
+      <path d="M100 45 L 140 45 M100 45 L 140 60" stroke="#8b5cf6" stroke-width="1.5" stroke-opacity="0.5"/>
+      <path d="M100 75 L 140 85" stroke="#6a4a9a" stroke-width="1.5" stroke-opacity="0.4"/>
+      <circle cx="0" cy="40" r="5" fill="#b08cff"/>
+      <circle cx="100" cy="20" r="4" fill="#9a7bd1"/>
+      <circle cx="100" cy="45" r="4" fill="#b08cff"/>
+      <circle cx="100" cy="75" r="4" fill="#9a7bd1"/>
+      <circle cx="140" cy="10" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="35" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="45" r="3" fill="#9a7bd1"/>
+      <circle cx="140" cy="60" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="85" r="3" fill="#6a4a9a" opacity="0.5"/>
+      <text x="165" y="50" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#8f7ab5">?</text>
+    </g>
+    <!-- run 3 -->
+    <g transform="translate(70,450)">
+      <text x="0" y="-12" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#8f7ab5" letter-spacing="1">Run 3</text>
+      <path d="M0 40 C 40 40, 60 10, 100 20" stroke="#9a6df0" stroke-width="2" stroke-opacity="0.7"/>
+      <path d="M0 40 C 40 40, 60 40, 100 45" stroke="#b08cff" stroke-width="2" stroke-opacity="0.8"/>
+      <path d="M0 40 C 40 45, 60 70, 100 75" stroke="#7c4dd8" stroke-width="2" stroke-opacity="0.6"/>
+      <path d="M100 20 L 140 10 M100 20 L 140 35" stroke="#8b5cf6" stroke-width="1.5" stroke-opacity="0.5"/>
+      <path d="M100 45 L 140 45 M100 45 L 140 60" stroke="#8b5cf6" stroke-width="1.5" stroke-opacity="0.5"/>
+      <path d="M100 75 L 140 85" stroke="#6a4a9a" stroke-width="1.5" stroke-opacity="0.4"/>
+      <circle cx="0" cy="40" r="5" fill="#b08cff"/>
+      <circle cx="100" cy="20" r="4" fill="#9a7bd1"/>
+      <circle cx="100" cy="45" r="4" fill="#b08cff"/>
+      <circle cx="100" cy="75" r="4" fill="#9a7bd1"/>
+      <circle cx="140" cy="10" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="35" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="45" r="3" fill="#9a7bd1"/>
+      <circle cx="140" cy="60" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="85" r="3" fill="#6a4a9a" opacity="0.5"/>
+      <text x="165" y="50" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#8f7ab5">?</text>
+    </g>
+    <!-- run N -->
+    <g transform="translate(300,450)">
+      <text x="0" y="-12" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#8f7ab5" letter-spacing="1">Run N</text>
+      <path d="M0 40 C 40 40, 60 10, 100 20" stroke="#9a6df0" stroke-width="2" stroke-opacity="0.7"/>
+      <path d="M0 40 C 40 40, 60 40, 100 45" stroke="#b08cff" stroke-width="2" stroke-opacity="0.8"/>
+      <path d="M0 40 C 40 45, 60 70, 100 75" stroke="#7c4dd8" stroke-width="2" stroke-opacity="0.6"/>
+      <path d="M100 20 L 140 10 M100 20 L 140 35" stroke="#8b5cf6" stroke-width="1.5" stroke-opacity="0.5"/>
+      <path d="M100 45 L 140 45 M100 45 L 140 60" stroke="#8b5cf6" stroke-width="1.5" stroke-opacity="0.5"/>
+      <path d="M100 75 L 140 85" stroke="#6a4a9a" stroke-width="1.5" stroke-opacity="0.4"/>
+      <circle cx="0" cy="40" r="5" fill="#b08cff"/>
+      <circle cx="100" cy="20" r="4" fill="#9a7bd1"/>
+      <circle cx="100" cy="45" r="4" fill="#b08cff"/>
+      <circle cx="100" cy="75" r="4" fill="#9a7bd1"/>
+      <circle cx="140" cy="10" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="35" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="45" r="3" fill="#9a7bd1"/>
+      <circle cx="140" cy="60" r="3" fill="#6a4a9a" opacity="0.6"/>
+      <circle cx="140" cy="85" r="3" fill="#6a4a9a" opacity="0.5"/>
+      <text x="165" y="50" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#8f7ab5">?</text>
+    </g>
+  </g>
+
+  <!-- before caption box -->
+  <g transform="translate(110,640)">
+    <rect x="0" y="0" rx="10" ry="10" width="380" height="96" fill="#20103a" stroke="#6a4a9a" stroke-width="1"/>
+    <text x="190" y="32" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#d7c8ef" text-anchor="middle">Repeated exploration</text>
+    <text x="190" y="58" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#d7c8ef" text-anchor="middle">Redundant reasoning branches</text>
+    <text x="190" y="84" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#8f7ab5" text-anchor="middle">same work re-derived</text>
+  </g>
+
+  <!-- AFTER panel -->
+  <text x="900" y="170" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#f2c14e" text-anchor="middle" letter-spacing="6">AFTER</text>
+  <text x="900" y="198" font-family="Georgia, 'Times New Roman', serif" font-size="24" fill="#fff3cf" text-anchor="middle">Solve once, reuse verified result</text>
+
+  <!-- single solve then verified pipeline -->
+  <g>
+    <!-- one trace condensing -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M690 320 C 730 320, 740 360, 780 380" stroke="#9a6df0" stroke-width="2.2" stroke-opacity="0.6"/>
+      <path d="M690 400 C 730 400, 740 395, 780 395" stroke="#b08cff" stroke-width="2.4" stroke-opacity="0.8"/>
+      <path d="M690 470 C 730 460, 740 430, 780 410" stroke="#7c4dd8" stroke-width="2.2" stroke-opacity="0.6"/>
+      <circle cx="690" cy="320" r="5" fill="#9a7bd1"/>
+      <circle cx="690" cy="400" r="6" fill="#b08cff"/>
+      <circle cx="690" cy="470" r="5" fill="#9a7bd1"/>
+    </g>
+
+    <!-- verify gate -->
+    <circle cx="820" cy="395" r="40" fill="#1a0f33" stroke="url(#gold)" stroke-width="2.5"/>
+    <circle cx="820" cy="395" r="33" fill="none" stroke="#f2c14e" stroke-opacity="0.45" stroke-width="1"/>
+    <path d="M804 396 L815 407 L838 382" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+    <text x="820" y="454" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#f2c14e" text-anchor="middle" letter-spacing="3">VERIFY</text>
+
+    <!-- arrow to verified process -->
+    <path d="M862 395 L 910 395" stroke="url(#gold)" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
+    <polygon points="910,389 922,395 910,401" fill="#f2c14e"/>
+
+    <!-- verified process block -->
+    <g filter="url(#softGlow)">
+      <rect x="922" y="355" rx="14" ry="14" width="170" height="80" fill="#2a1a0a" stroke="url(#gold)" stroke-width="2.5"/>
+      <text x="1007" y="390" font-family="Georgia, 'Times New Roman', serif" font-size="22" fill="#ffe28a" text-anchor="middle">Verified</text>
+      <text x="1007" y="416" font-family="Georgia, 'Times New Roman', serif" font-size="22" fill="#ffe28a" text-anchor="middle">Process</text>
+    </g>
+
+    <!-- reuse fan-out -->
+    <path d="M1007 435 L 1007 500" stroke="url(#gold)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M1007 500 L 850 560" stroke="#f2c14e" stroke-width="2" stroke-opacity="0.8" stroke-linecap="round"/>
+    <path d="M1007 500 L 1007 560" stroke="#f2c14e" stroke-width="2" stroke-opacity="0.8" stroke-linecap="round"/>
+    <path d="M1007 500 L 1120 560" stroke="#f2c14e" stroke-width="2" stroke-opacity="0.8" stroke-linecap="round"/>
+    <polygon points="844,566 854,552 858,566" fill="#f2c14e" opacity="0.9"/>
+    <polygon points="1001,566 1007,552 1013,566" fill="#f2c14e" opacity="0.9"/>
+    <polygon points="1114,566 1118,552 1126,562" fill="#f2c14e" opacity="0.9"/>
+
+    <g font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#ffd86b" text-anchor="middle">
+      <rect x="808" y="568" rx="16" ry="16" width="84" height="30" fill="#3a2408" stroke="#f2c14e" stroke-width="1"/>
+      <text x="850" y="588">Reuse</text>
+      <rect x="965" y="568" rx="16" ry="16" width="84" height="30" fill="#3a2408" stroke="#f2c14e" stroke-width="1"/>
+      <text x="1007" y="588">Reuse</text>
+      <rect x="1078" y="568" rx="16" ry="16" width="84" height="30" fill="#3a2408" stroke="#f2c14e" stroke-width="1"/>
+      <text x="1120" y="588">Reuse</text>
+    </g>
+  </g>
+
+  <!-- after caption box -->
+  <g transform="translate(710,640)">
+    <rect x="0" y="0" rx="10" ry="10" width="380" height="96" fill="#2a1a0a" stroke="#c98a12" stroke-width="1"/>
+    <text x="190" y="32" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#ffe8a8" text-anchor="middle">One verified path</text>
+    <text x="190" y="58" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#ffe8a8" text-anchor="middle">Reusable audited process</text>
+    <text x="190" y="84" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#d4b06a" text-anchor="middle">solve once, verify, reuse</text>
+  </g>
+
+  <!-- footer -->
+  <text x="600" y="830" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#a995c9" text-anchor="middle">Python standalone · audited local CSV summaries · conceptual diagram, no fake UI</text>
+</svg>
