@@ -1,90 +1,90 @@
 [
   {
     "output": "out1.json",
-    "pin": "e3b14c12aaf6fbaacf1127a8004782df08c7383cfa1b2b56a10d7ddad20ca266",
+    "pin": "581dd4ccbb7d1d17e2c38d835a525cdfc609bdc95aed361a203eb52dd7089f33",
     "planner_calls_inside": 0,
     "rows": [
       2
     ],
-    "sha256": "f14878e737ad7106056103f4d9db2b2c94056bd6ba5f05d62ff9aceabd010631",
+    "sha256": "692c57ade6734227053eacdd30ba6ccaa705a01c79d4f090d537cc331dc3a534",
     "status": "PASS",
     "verification": "per-group-and-total"
   },
   {
     "output": "out2.json",
-    "pin": "8ae6cbfb84ac1293ecbdc2560ec991bd1bbc340ad3a7be08618236f910cdf2fe",
+    "pin": "4182b3246af2bd66d7c529ced04b8de1cbf485c9f9d9fd48fe700053eab75572",
     "planner_calls_inside": 0,
     "rows": [
       1,
       1
     ],
-    "sha256": "f533829264dfcd4b1186a29ef47aa49e45f32f36aae6afbae1d518c99ce8f2fa",
+    "sha256": "972a38bfa5a274bb5f70f2efccee624b79381ebc5782e41801795a76b768edc1",
     "status": "PASS",
     "verification": "exact-changes"
   },
   {
     "output": "out3.json",
-    "pin": "9f6c5dc2052573bdaeaade11ba70a4e8acb517a0b32f0d60f544644c2389d958",
+    "pin": "07848a1fc3a2858cd76a6b803d26f0936b5780fad644ffb1940d81d29b927778",
     "planner_calls_inside": 0,
     "rows": [
       1
     ],
-    "sha256": "84cf2a9c12bb2f73b48f4942d6e14cf3af9fb8e6910237d1282f3e56972b715e",
+    "sha256": "00c7dd00cbc35c2de01d0823f02b7a3296f6530537d1c1ca7a05be0a78451207",
     "status": "PASS",
     "verification": "ids-count-and-values"
   },
   {
     "output": "out4.json",
-    "pin": "b286eff8c390979b4a23b884c14f4e58aded858fb55f3de6fe4b14f06ddbc69a",
+    "pin": "71694057d8f9e9d4ced5c75c1818b04d0e79431026bf7641aaab521b2a3b270e",
     "planner_calls_inside": 0,
     "rows": [
       1
     ],
-    "sha256": "fb5b5f17bbcc08cef541f6a267238bf7d9d7adf33d99f4ce418affc2818c46fa",
+    "sha256": "8a2d06eef9cf9cb7faccef72fec3ba18cadffe157fa07176662cfaccccdb068a",
     "status": "PASS",
     "verification": "ids-count-and-values"
   },
   {
     "output": "out5.json",
-    "pin": "3be09a219b468beda2a6b8bded4b17dfe937d3320b8b3039d274b12ef4dfe54a",
+    "pin": "cbda8cb4b64cb2e4949afb1dce143f08eba864c33d8a73dffc45ba4a7935797e",
     "planner_calls_inside": 0,
     "rows": [
       2
     ],
-    "sha256": "eb1051c45f01227589995e646a335a53942b7b84ff1b85762469b8f61b46ad53",
+    "sha256": "696a0bb277a6454a86e3dc742902196de17ec405d37c34ff1ac662dd418c15a7",
     "status": "PASS",
     "verification": "per-group-and-total"
   },
   {
     "output": "out6.json",
-    "pin": "c3c66e7881722d79f67babb307489dc3b9a7a6bdf469accceb91d3e26f91656a",
+    "pin": "8a401c3bc32d75461a2914b8b6b2862db3a25de1f3b28ae4fb6b3e01163c66a4",
     "planner_calls_inside": 0,
     "rows": [
       1
     ],
-    "sha256": "41d60a0ecda4d29932842e1c7f482ef48b34995dfd116f92a4d9c459ba2d1283",
+    "sha256": "6b0ab72aab57d46c4c824808e49e75ce08af77567b8230bd2ba57221a40986bf",
     "status": "PASS",
     "verification": "unique-destinations"
   },
   {
     "output": "out7.json",
-    "pin": "b6f4785ba78bffd8c308f46961da5cf843c5cb8222d7060f93222c6d4249365b",
+    "pin": "6d0700c2fd846d6ca383b889e8e367fa50e021a07e667674ed0f78af499e8ce2",
     "planner_calls_inside": 0,
     "rows": [
       1
     ],
-    "sha256": "e38cf70db9de70625656d3c2184c064d287b298f592835ab652649ef61723783",
+    "sha256": "c93a07c0a59526fe9a60bfd357de941c75e631ad0d537410c234a6260d151cc9",
     "status": "PASS",
     "verification": "per-group-and-total"
   },
   {
     "output": "out8.json",
-    "pin": "1241652f88eba2f4497f18b54f020d120bee205fb609d3b19056bd5b29cdb1dd",
+    "pin": "390230a7ed85cd419d3cff0580e5cb6faec81d92c6a3c00ab553b6a2d0d9d165",
     "planner_calls_inside": 0,
     "rows": [
       2
     ],
-    "sha256": "33e57432027d2b055a2a316b70e5e39b3952a0e8c959441a31b7bd2ebe1c5334",
+    "sha256": "6ef7252cf0e82f5dd85ca44a1edd8185bcff71fbac0499a4e743ffa5f65c886c",
     "status": "PASS",
     "verification": "per-group-and-total"
   }

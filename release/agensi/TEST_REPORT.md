@@ -1,4 +1,4 @@
-# 0.1.0 qualification · 2027-01-01
+# 0.1.1 qualification · 2027-01-01
 
 PASS: rebuild with `python3 scripts/package_lite.py`, then `python3 scripts/test_lite.py` from repository root (PyYAML for development only). SHA check, ZIP integrity, YAML, eight text entries, single independently materialized script. `receipts.json` has eight synthetic replay results including two changed-data reuses. Each approved run created exactly one output, matched the preview digest and passed a separate verification invocation. Each duplicate attempt and each incompatible input stopped.
 

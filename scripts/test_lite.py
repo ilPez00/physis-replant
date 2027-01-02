@@ -45,6 +45,9 @@ cases = [
 receipts = []
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
+    assert run('demo') == dict(status='PASS', mode='synthetic demo', written=False,
+                               cents={'East':15,'West':8}, shifted_cent='FAIL', changed_header='REFUSED')
+    assert not list(work.iterdir())
     src, recipe = work/'in.csv', work/'r.json'
     start = time.monotonic()
     for i,(op,header,rows,expected,bad) in enumerate(cases,1):

@@ -179,13 +179,33 @@ def publish(path, raw):
 
 def main():
     p = argparse.ArgumentParser(allow_abbrev=False)
-    p.add_argument('mode', choices='create validate inspect compare bind dry-run execute verify benchmark'.split())
-    p.add_argument('source')
+    p.add_argument('mode', choices='demo create validate inspect compare bind dry-run execute verify benchmark'.split())
+    p.add_argument('source', nargs='?')
     p.add_argument('args', nargs='*')
     p.add_argument('--approve')
     p.add_argument('--to')
     a = p.parse_args()
     mode, args = a.mode, a.args
+    if mode == 'demo':
+        require(not (a.source or args or a.to or a.approve), 'demo takes no inputs')
+        contract = create('sum', ['region', 'cents'])
+        sample = b'region,cents\nEast,12\nEast,3\nWest,8\n'
+        params = ('sum', parse(sample, contract), [], [])
+        totals = transform(*params)
+        check(*params, totals)
+        try:
+            check(*params, {'East': 14, 'West': 9})
+        except Failed:
+            pass
+        else:
+            raise Failed('missed a one-cent transfer')
+        try:
+            parse(sample.replace(b'cents', b'usd'), contract)
+        except Refusal:
+            return dict(status='PASS', mode='synthetic demo', written=False, cents=totals,
+                        shifted_cent='FAIL', changed_header='REFUSED')
+        raise Failed('missed a unit change')
+    require(a.source is not None, 'supply a template or recipe')
     require(mode == 'execute' or a.approve is None, 'approval applies only to execute')
     if mode == 'create':
         require(a.source in CHECK and a.to is None, 'unknown template or option')

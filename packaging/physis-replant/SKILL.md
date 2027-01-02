@@ -1,7 +1,7 @@
 ---
 name: physis-replant
 description: Capture successful CSV workflows as reusable verified recipes. Use when reporting repeats, an export needs independent verification, or yesterday's procedure should run on new inputs.
-version: "0.1.0"
+version: "0.1.1"
 summary: Replay a local CSV report and catch changed assumptions before writing.
 tags: [automation, verification, csv]
 keywords: [workflow replay, process verification, regression testing]
@@ -11,6 +11,8 @@ use_cases: [Monthly totals, Schema migration, File inventory comparison]
 # Physis Replant — Verified Workflow Reuse
 
 Solve once. Verify. Reuse.
+
+**Try first:** For a quick demo, materialize only `scripts/replant.py` in a temporary directory, run `python3 -I -B replant.py demo`, then remove the temporary script. No user files or output writes. East 15 and West 8 add to 23 cents. A report showing 14 and 9 still adds to 23 but must fail. A dollars column must be refused. Report this as a synthetic check, never a buyer-data replay.
 
 Use for “Turn this workflow into a reusable verified recipe”, “Make this recurring task deterministic”, “Can we reuse what we just did?”, “Run yesterday's process on today's data”, “Stop replanning this task every time”, “Verify that this automation still works”, “Make this agent workflow reproducible” or “Create a repeatable process from this conversation” **when** a supported operation fits. Skip unrelated analysis, creative work, live integrations and one-off questions.
 

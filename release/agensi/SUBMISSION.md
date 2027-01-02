@@ -10,7 +10,7 @@
 | Title | Physis Replant — Verified Workflow Reuse |
 | Summary | Turn recurring CSV work into reusable recipes. Preview the next run, catch changed assumptions and check the report against its inputs. |
 | Description | LISTING.md body |
-| Version / changes | 0.1.0 / RELEASE_NOTES.md |
+| Version / changes | 0.1.1 / RELEASE_NOTES.md |
 | Format / price | Single skill / Free |
 | Category suggestion | Automation, or closest available productivity category |
 | Tags | automation, verification, csv |
